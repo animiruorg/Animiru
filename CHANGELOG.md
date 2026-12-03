@@ -11,6 +11,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+### Fixed
+- Fix player freezing when pausing/resuming with gpu-next and hardware decoding ([@Fren62](https://github.com/Fren62)) ([#281](https://github.com/animiruorg/Animiru/pull/281))
 
 ## [v0.20.1.2] - 2026-11-08
 ### Added

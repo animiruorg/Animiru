@@ -100,7 +100,9 @@ class MPVPlayer(
 
         mpv.setOptionString("vo", videoOutput)
         setSafeOptionString("profile", "fast")
-        setSafeOptionString("hwdec", if (decoderPreferences.tryHWDecoding.get()) "mediacodec,mediacodec-copy" else "no")
+        // Direct mediacodec rendering with gpu-next can freeze the player when pausing
+        val hwdec = if (videoOutput == "gpu-next") "mediacodec-copy" else "mediacodec,mediacodec-copy"
+        setSafeOptionString("hwdec", if (decoderPreferences.tryHWDecoding.get()) hwdec else "no")
         if (decoderPreferences.useYUV420P.get()) {
             mpv.setOptionString("vf", "format=yuv420p")
         }
