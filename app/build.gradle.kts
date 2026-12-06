@@ -313,7 +313,6 @@ dependencies {
 
     // UI libraries
     implementation(libs.material)
-    implementation(libs.flexibleAdapter)
     // AM (REMOVE_LIBRARIES) -->
     // implementation(libs.photoView)
     // implementation(libs.directionalViewPager) {
