@@ -3567,9 +3567,11 @@ class PlayerViewModel(
      * @param chosenEpisode current episode, which is going to be marked as seen.
      */
     private suspend fun deleteEpisodeIfNeeded(chosenEpisode: Episode) {
+        val removeAfterSeenSlots = downloadPreferences.removeAfterSeenSlots.get()
+        if (removeAfterSeenSlots == -1) return
+
         // Determine which episode should be deleted and enqueue
         val currentEpisodePosition = stateData.value.currentPlaylist.indexOfFirst { it.id == chosenEpisode.id }
-        val removeAfterSeenSlots = downloadPreferences.removeAfterSeenSlots.get()
         val episodeToDelete = stateData.value.currentPlaylist.getOrNull(
             currentEpisodePosition - removeAfterSeenSlots,
         )
