@@ -1,10 +1,14 @@
 package eu.kanade.tachiyomi.data.track.hikka
 
 import dev.icerock.moko.resources.StringResource
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.DeletableTracker
+import eu.kanade.tachiyomi.data.track.TrackerDependencies
 import eu.kanade.tachiyomi.data.track.hikka.dto.HKOAuth
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import kotlinx.serialization.json.Json
@@ -12,7 +16,13 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.domain.track.model.Track as DomainTrack
 
-class Hikka(id: Long) : BaseTracker(id, "Hikka"), DeletableTracker {
+@Inject
+@SingleIn(AppScope::class)
+class Hikka(
+    dependencies: TrackerDependencies,
+    private val json: Json,
+) : BaseTracker(6L, "Hikka", dependencies),
+    DeletableTracker {
 
     companion object {
         const val WATCHING = 0L
@@ -28,11 +38,9 @@ class Hikka(id: Long) : BaseTracker(id, "Hikka"), DeletableTracker {
         private const val SEARCH_ID_PREFIX = "id:"
     }
 
-    private val json: Json by lazy { appGraph.json }
-
     private val interceptor by lazy { HikkaInterceptor(this, json) }
 
-    private val api by lazy { HikkaApi(id, client, json, interceptor) }
+    private val api by lazy { HikkaApi(id, client, interceptor, json) }
 
     override val supportsReadingDates: Boolean = true
 

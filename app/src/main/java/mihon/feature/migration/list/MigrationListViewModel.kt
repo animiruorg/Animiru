@@ -92,7 +92,7 @@ class MigrationListViewModel(
                             anime = anime,
                             episodeCount = episodeInfo.episodeCount,
                             latestEpisode = episodeInfo.latestEpisode,
-                            source = sourceManager.getOrStub(anime.source).getNameForAnimeInfo(),
+                            source = sourceManager.getOrStub(anime.source).getNameForAnimeInfo(preferences),
                             parentContext = viewModelScope.coroutineContext,
                         )
                     }
@@ -114,7 +114,7 @@ class MigrationListViewModel(
     // AY -->
     private suspend fun Anime.toMismatchSearchResult(): SearchResult.MismatchedFetchType {
         val episodeInfo = getEpisodeInfo(id)
-        val source = sourceManager.getOrStub(source).getNameForAnimeInfo()
+        val source = sourceManager.getOrStub(source).getNameForAnimeInfo(preferences)
         return SearchResult.MismatchedFetchType(
             anime = this,
             episodeCount = episodeInfo.episodeCount,
@@ -125,7 +125,7 @@ class MigrationListViewModel(
 
     private suspend fun Anime.toSuccessSearchResult(): SearchResult.Success {
         val episodeInfo = getEpisodeInfo(id)
-        val source = sourceManager.getOrStub(source).getNameForAnimeInfo()
+        val source = sourceManager.getOrStub(source).getNameForAnimeInfo(preferences)
         return SearchResult.Success(
             anime = this,
             episodeCount = episodeInfo.episodeCount,

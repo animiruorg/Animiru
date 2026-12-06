@@ -111,7 +111,7 @@ fun SeasonSettingsDialog(
             when (page) {
                 0 -> {
                     SeasonFilterPage(
-                        downloadFilter = anime?.seasonDownloadedFilter ?: TriState.DISABLED,
+                        downloadFilter = anime?.seasonDownloadedFilter(downloadedOnly) ?: TriState.DISABLED,
                         onDownloadFilterChanged = onDownloadFilterChanged
                             .takeUnless { downloadedOnly },
                         unseenFilter = anime?.seasonUnseenFilter ?: TriState.DISABLED,

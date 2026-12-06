@@ -15,20 +15,18 @@ import kotlinx.coroutines.flow.combine
 
 @Inject
 @SingleIn(AppScope::class)
-class TrackerManager {
-
-    val myAnimeList = MyAnimeList(1L)
-    val aniList = Anilist(2L)
-    val kitsu = Kitsu(3L)
-    val shikimori = Shikimori(4L)
-    val bangumi = Bangumi(5L)
-
+class TrackerManager(
+    val myAnimeList: MyAnimeList,
+    val aniList: Anilist,
+    val kitsu: Kitsu,
+    val shikimori: Shikimori,
+    val bangumi: Bangumi,
     // AY -->
-    val simkl = Simkl(101L)
-    val jellyfin = Jellyfin(102L)
+    val simkl: Simkl,
+    val jellyfin: Jellyfin,
     // <-- AY
-
-    val hikka = Hikka(6L)
+    val hikka: Hikka,
+) {
 
     val trackers = listOf(
         myAnimeList,

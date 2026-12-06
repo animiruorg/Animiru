@@ -33,8 +33,8 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 class MyAnimeListApi(
     private val trackerId: Long,
     private val client: OkHttpClient,
-    private val json: Json,
     interceptor: MyAnimeListInterceptor,
+    private val json: Json,
 ) {
 
     private val authClient = client.newBuilder().addInterceptor(interceptor).build()

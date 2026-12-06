@@ -25,6 +25,7 @@ import eu.kanade.tachiyomi.data.connection.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connection.discord.PlayerData
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.isNsfw
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.player.loader.EpisodeLoader
@@ -81,6 +82,7 @@ class ExternalIntents(
     private val basePreferences: BasePreferences,
     private val episodeLoader: EpisodeLoader,
     private val hosterLoader: HosterLoader,
+    private val extensionManager: ExtensionManager,
 ) {
 
     /**
@@ -136,7 +138,7 @@ class ExternalIntents(
                 setPlayerActivity(
                     context = context,
                     playerData = PlayerData(
-                        incognitoMode = source.isNsfw() || basePreferences.incognitoMode.get(),
+                        incognitoMode = source.isNsfw(extensionManager) || basePreferences.incognitoMode.get(),
                         animeId = anime.id,
                         // AM (CUSTOM_INFORMATION) -->
                         animeTitle = anime.ogTitle,

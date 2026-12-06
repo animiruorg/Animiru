@@ -33,8 +33,8 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 class KitsuApi(
     private val trackerId: Long,
     private val client: OkHttpClient,
-    private val json: Json,
     interceptor: KitsuInterceptor,
+    private val json: Json,
 ) {
 
     private val authClient = client.newBuilder().addInterceptor(interceptor).build()

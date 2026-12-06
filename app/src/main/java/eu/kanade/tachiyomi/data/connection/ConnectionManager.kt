@@ -8,17 +8,9 @@ import eu.kanade.tachiyomi.data.connection.discord.Discord
 
 @Inject
 @SingleIn(AppScope::class)
-class ConnectionManager {
-
-    companion object {
-        // AM (DISCORD_RPC) -->
-        const val DISCORD = 201L
-        // <-- AM (DISCORD_RPC)
-    }
-
-    // AM (DISCORD_RPC) -->
-    val discord = Discord(DISCORD)
-    // <-- AM (DISCORD_RPC)
+class ConnectionManager(
+    val discord: Discord,
+) {
 
     val services: List<BaseConnection> = listOf(discord)
 }

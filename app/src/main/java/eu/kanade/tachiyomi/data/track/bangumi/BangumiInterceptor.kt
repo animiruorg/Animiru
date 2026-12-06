@@ -7,7 +7,10 @@ import kotlinx.serialization.json.Json
 import okhttp3.Interceptor
 import okhttp3.Response
 
-class BangumiInterceptor(private val bangumi: Bangumi, private val json: Json) : Interceptor {
+class BangumiInterceptor(
+    private val bangumi: Bangumi,
+    private val json: Json,
+) : Interceptor {
 
     /**
      * OAuth object used for authenticated requests.

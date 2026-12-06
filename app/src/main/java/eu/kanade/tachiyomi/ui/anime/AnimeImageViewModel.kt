@@ -81,6 +81,12 @@ class AnimeImageViewModel(
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
+    fun hasCustomCover(): Boolean = coverCache.hasCustomCover(animeId)
+
+    // AM -->
+    fun hasCustomBackground(): Boolean = backgroundCache.hasCustomBackground(animeId)
+    // <-- AM
+
     fun saveImage(context: Context) {
         // AY -->
         val savedStringResource = if (isCover) {

@@ -1,39 +1,33 @@
 package eu.kanade.domain.anime.model
 
-import android.content.Context
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.data.cache.BackgroundCache
 import eu.kanade.tachiyomi.data.cache.CoverCache
-import mihon.app.di.appGraph
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.anime.model.Anime
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 // TODO: move these into the domain model
-val Anime.downloadedFilter: TriState
-    get() {
-        if (Injekt.get<Context>().appGraph.basePreferences.downloadedOnly.get()) return TriState.ENABLED_IS
-        return when (downloadedFilterRaw) {
-            Anime.EPISODE_SHOW_DOWNLOADED -> TriState.ENABLED_IS
-            Anime.EPISODE_SHOW_NOT_DOWNLOADED -> TriState.ENABLED_NOT
-            else -> TriState.DISABLED
-        }
+fun Anime.downloadedFilter(downloadedOnly: Boolean): TriState {
+    if (downloadedOnly) return TriState.ENABLED_IS
+    return when (downloadedFilterRaw) {
+        Anime.EPISODE_SHOW_DOWNLOADED -> TriState.ENABLED_IS
+        Anime.EPISODE_SHOW_NOT_DOWNLOADED -> TriState.ENABLED_NOT
+        else -> TriState.DISABLED
     }
+}
 
 // AY -->
-val Anime.seasonDownloadedFilter: TriState
-    get() {
-        if (Injekt.get<Context>().appGraph.basePreferences.downloadedOnly.get()) return TriState.ENABLED_IS
-        return when (seasonDownloadedFilterRaw) {
-            Anime.SEASON_SHOW_DOWNLOADED -> TriState.ENABLED_IS
-            Anime.SEASON_SHOW_NOT_DOWNLOADED -> TriState.ENABLED_NOT
-            else -> TriState.DISABLED
-        }
+fun Anime.seasonDownloadedFilter(downloadedOnly: Boolean): TriState {
+    if (downloadedOnly) return TriState.ENABLED_IS
+    return when (seasonDownloadedFilterRaw) {
+        Anime.SEASON_SHOW_DOWNLOADED -> TriState.ENABLED_IS
+        Anime.SEASON_SHOW_NOT_DOWNLOADED -> TriState.ENABLED_NOT
+        else -> TriState.DISABLED
     }
+}
 
-fun Anime.seasonsFiltered(): Boolean {
-    return seasonDownloadedFilter != TriState.DISABLED ||
+fun Anime.seasonsFiltered(downloadedOnly: Boolean): Boolean {
+    return seasonDownloadedFilter(downloadedOnly) != TriState.DISABLED ||
         seasonUnseenFilter != TriState.DISABLED ||
         seasonStartedFilter != TriState.DISABLED ||
         seasonCompletedFilter != TriState.DISABLED ||
@@ -42,9 +36,9 @@ fun Anime.seasonsFiltered(): Boolean {
 }
 // <-- AY
 
-fun Anime.episodesFiltered(): Boolean {
+fun Anime.episodesFiltered(downloadedOnly: Boolean): Boolean {
     return unseenFilter != TriState.DISABLED ||
-        downloadedFilter != TriState.DISABLED ||
+        downloadedFilter(downloadedOnly) != TriState.DISABLED ||
         bookmarkedFilter != TriState.DISABLED ||
         // AY -->
         fillermarkedFilter != TriState.DISABLED
@@ -108,14 +102,12 @@ fun Anime.copyFrom(other: SAnime): Anime {
     )
 }
 
-fun Anime.hasCustomCover(coverCache: CoverCache = Injekt.get<Context>().appGraph.coverCache): Boolean {
+fun Anime.hasCustomCover(coverCache: CoverCache): Boolean {
     return coverCache.hasCustomCover(id)
 }
 
 // AY -->
-fun Anime.hasCustomBackground(
-    backgroundCache: BackgroundCache = Injekt.get<Context>().appGraph.backgroundCache,
-): Boolean {
+fun Anime.hasCustomBackground(backgroundCache: BackgroundCache): Boolean {
     return backgroundCache.hasCustomBackground(id)
 }
 // <-- AY

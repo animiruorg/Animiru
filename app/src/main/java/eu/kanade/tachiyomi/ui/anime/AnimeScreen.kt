@@ -21,8 +21,6 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
-import eu.kanade.domain.anime.model.hasCustomBackground
-import eu.kanade.domain.anime.model.hasCustomCover
 import eu.kanade.domain.anime.model.toSAnime
 import eu.kanade.presentation.anime.AnimeScreen
 import eu.kanade.presentation.anime.DuplicateAnimeDialog
@@ -68,6 +66,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import mihon.app.di.appGraph
 import mihon.feature.migration.config.MigrationConfigScreen
 import mihon.feature.migration.dialog.MigrateAnimeDialog
 import tachiyomi.core.common.util.system.logcat
@@ -95,6 +94,9 @@ class AnimeScreen(
         val viewModel = assistedMetroViewModel<AnimeViewModel, AnimeViewModel.Factory> {
             create(animeId = animeId, isFromSource = fromSource)
         }
+        // AM -->
+        val extensionManager = remember { context.appGraph.extensionManager }
+        // <-- AM
 
         val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -150,7 +152,7 @@ class AnimeScreen(
                 // AY -->
                 scope.launch(Dispatchers.IO) {
                     val extPlayer = viewModel.alwaysUseExternalPlayer != alt
-                    if (extPlayer && viewModel.isTorrentEnabled() && successState.source.isSourceForTorrents()) {
+                    if (extPlayer && viewModel.isTorrentEnabled() && successState.source.isSourceForTorrents(extensionManager)) {
                         TorrentServerService.start(context)
                     }
                     openEpisode(context, episode, extPlayer)
@@ -338,6 +340,7 @@ class AnimeScreen(
             AnimeViewModel.Dialog.EpisodeSettingsSheet -> EpisodeSettingsDialog(
                 onDismissRequest = onDismissRequest,
                 anime = successState.anime,
+                downloadedOnly = successState.downloadedOnly,
                 onDownloadFilterChanged = viewModel::setDownloadedFilter,
                 onUnseenFilterChanged = viewModel::setUnseenFilter,
                 onBookmarkedFilterChanged = viewModel::setBookmarkedFilter,
@@ -411,9 +414,9 @@ class AnimeScreen(
                         // AY -->
                         pagerState = vm.pagerState,
                         // <-- AY
-                        isCustomCover = remember(anime) { anime!!.hasCustomCover() },
+                        isCustomCover = remember(anime) { vm.hasCustomCover() },
                         // AY -->
-                        isCustomBackground = remember(anime) { anime!!.hasCustomBackground() },
+                        isCustomBackground = remember(anime) { vm.hasCustomBackground() },
                         // <-- AY
                         onShareClick = { vm.shareImage(context) },
                         onSaveClick = { vm.saveImage(context) },

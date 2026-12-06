@@ -588,7 +588,9 @@ class LibraryViewModel(
 
     suspend fun getNextUnseenEpisode(anime: Anime): Episode? {
         val episodes = getEpisodesByAnimeId.await(anime.id, applyScanlatorFilter = true)
-        return withContext(Dispatchers.Default) { episodes.getNextUnseen(anime, downloadManager) }
+        return withContext(Dispatchers.Default) {
+            episodes.getNextUnseen(anime, preferences.downloadedOnly.get(), downloadManager)
+        }
     }
 
     /**

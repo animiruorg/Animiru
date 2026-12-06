@@ -39,6 +39,7 @@ import eu.kanade.domain.anime.model.downloadedFilter
 import eu.kanade.domain.anime.model.episodesFiltered
 import eu.kanade.domain.anime.model.seasonDownloadedFilter
 import eu.kanade.domain.anime.model.seasonsFiltered
+import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.episode.interactor.GetAvailableScanlators
 import eu.kanade.domain.episode.interactor.SetSeenStatus
 import eu.kanade.domain.source.service.SourcePreferences
@@ -63,6 +64,7 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.source.getNameForAnimeInfo
 import eu.kanade.tachiyomi.ui.anime.track.TrackItem
 import eu.kanade.tachiyomi.util.AniChartApi
 import eu.kanade.tachiyomi.util.episode.getNextUnseen
@@ -152,12 +154,13 @@ class AnimeViewModel(
     @Assisted private val isFromSource: Boolean,
     @AppCoroutineScope private val appScope: CoroutineScope,
     private val context: Context,
+    private val basePreferences: BasePreferences,
+    private val sourcePreferences: SourcePreferences,
     private val libraryPreferences: LibraryPreferences,
     private val trackPreferences: TrackPreferences,
     // AY -->
     downloadPreferences: DownloadPreferences,
     private val torrentPreferences: TorrentPreferences,
-    private val sourcePreferences: SourcePreferences,
     internal val playerPreferences: PlayerPreferences,
     internal val gesturePreferences: GesturePreferences,
     internal val setAnimeViewerFlags: SetAnimeViewerFlags,
@@ -311,9 +314,11 @@ class AnimeViewModel(
         downloadCache.changes.pausedWhileUnsubscribed(),
         downloadManager.queueState.pausedWhileUnsubscribed(),
     ) { (anime, episodes, seasons), _, _ ->
+        val source = sourceManager.getOrStub(anime.source)
         AnimeAndEpisodesAndSeasons(
             anime = anime,
-            source = sourceManager.getOrStub(anime.source),
+            source = source,
+            sourceName = source.getNameForAnimeInfo(sourcePreferences),
             episodes = episodes.toEpisodeListItems(anime),
             seasons = seasons.toAnimeSeasonItems(),
         )
@@ -366,7 +371,12 @@ class AnimeViewModel(
         animeAndEpisodesAndSeasons,
         scanlators,
         trackers,
-        combine(selectedEpisodeIds, queuedDownloadStates.pausedWhileUnsubscribed(), ::Pair),
+        combine(
+            selectedEpisodeIds,
+            queuedDownloadStates.pausedWhileUnsubscribed(),
+            basePreferences.downloadedOnly.changes(),
+            ::Triple,
+        ),
         combine(dialog, isRefreshingData, isSyncingTrackers, ::Triple),
         // AM -->
         combine(nextAiringEpisode, isLoadingRelatedAnime, relations, ::Triple),
@@ -375,13 +385,14 @@ class AnimeViewModel(
             animeAndEpisodesAndSeasons,
             (availableScanlators, excludedScanlators),
             (trackingCount, hasLoggedInTrackers, trackItems),
-            (selectedIds, downloads),
+            (selectedIds, downloads, downloadedOnly),
             (dialog, isRefreshingData, isSyncingTrackers),
             (nextAiringEpisode, isLoadingRelatedAnime, relations),
         ->
         State.Success(
             anime = animeAndEpisodesAndSeasons.anime,
             source = animeAndEpisodesAndSeasons.source,
+            sourceName = animeAndEpisodesAndSeasons.sourceName,
             isFromSource = isFromSource,
             episodes = animeAndEpisodesAndSeasons.episodes.map { item ->
                 val downloadState = downloads[item.id]
@@ -407,6 +418,7 @@ class AnimeViewModel(
             isRefreshingData = isRefreshingData,
             dialog = dialog,
             hideMissingEpisodes = hideMissingEpisodes,
+            downloadedOnly = downloadedOnly,
             // AM -->
             trackItems = trackItems,
             nextAiringEpisode = nextAiringEpisode
@@ -1014,7 +1026,8 @@ class AnimeViewModel(
 
     // AY -->
     suspend fun getNextUnseenEpisode(anime: Anime): Episode? {
-        return getEpisodesByAnimeId.await(anime.id).getNextUnseen(anime, downloadManager)
+        val successState = successState ?: return null
+        return getEpisodesByAnimeId.await(anime.id).getNextUnseen(anime, successState.downloadedOnly, downloadManager)
     }
     // <-- AY
 
@@ -1023,7 +1036,7 @@ class AnimeViewModel(
      */
     fun getNextUnseenEpisode(): Episode? {
         val successState = successState ?: return null
-        return successState.episodes.getNextUnseen(successState.anime)
+        return successState.episodes.getNextUnseen(successState.anime, successState.downloadedOnly)
     }
 
     private fun getUnseenEpisodes(): List<Episode> {
@@ -1911,8 +1924,11 @@ class AnimeViewModel(
     private data class AnimeAndEpisodesAndSeasons(
         val anime: Anime,
         val source: AnimeSource,
+        val sourceName: String,
         val episodes: List<EpisodeList.Item>,
+        // AM -->
         val seasons: List<AnimeSeasonItem>,
+        // <-- AM
     )
 
     sealed interface State {
@@ -1923,6 +1939,7 @@ class AnimeViewModel(
         data class Success(
             val anime: Anime,
             val source: AnimeSource,
+            val sourceName: String,
             val isFromSource: Boolean,
             val episodes: List<EpisodeList.Item>,
             // AY -->
@@ -1942,6 +1959,7 @@ class AnimeViewModel(
             val isRefreshingData: Boolean = false,
             val dialog: Dialog? = null,
             val hideMissingEpisodes: Boolean = false,
+            val downloadedOnly: Boolean = false,
             // AY -->
             val trackItems: List<TrackItem> = emptyList(),
             val nextAiringEpisode: Pair<Int, Long> = Pair(
@@ -2055,8 +2073,8 @@ class AnimeViewModel(
             val filterActive: Boolean
                 // AY -->
                 get() = scanlatorFilterActive || when (anime.fetchType) {
-                    FetchType.Episodes -> anime.episodesFiltered()
-                    FetchType.Seasons -> anime.seasonsFiltered()
+                    FetchType.Episodes -> anime.episodesFiltered(downloadedOnly)
+                    FetchType.Seasons -> anime.seasonsFiltered(downloadedOnly)
                 }
             // <-- AY
 
@@ -2067,7 +2085,7 @@ class AnimeViewModel(
             private fun List<EpisodeList.Item>.applyFilters(anime: Anime): Sequence<EpisodeList.Item> {
                 val isLocalAnime = anime.isLocal()
                 val unseenFilter = anime.unseenFilter
-                val downloadedFilter = anime.downloadedFilter
+                val downloadedFilter = anime.downloadedFilter(downloadedOnly)
                 val bookmarkedFilter = anime.bookmarkedFilter
                 // AY -->
                 val fillermarkedFilter = anime.fillermarkedFilter
@@ -2086,7 +2104,7 @@ class AnimeViewModel(
             // AY -->
             private fun List<AnimeSeasonItem>.applySeasonFilters(anime: Anime): Sequence<AnimeSeasonItem> {
                 val unseenFilter = anime.seasonUnseenFilter
-                val downloadedFilter = anime.seasonDownloadedFilter
+                val downloadedFilter = anime.seasonDownloadedFilter(downloadedOnly)
                 val startedFilter = anime.seasonStartedFilter
                 val completedFilter = anime.seasonCompletedFilter
                 val bookmarkedFilter = anime.seasonBookmarkedFilter

@@ -70,6 +70,7 @@ import eu.kanade.tachiyomi.data.connection.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connection.discord.PlayerData
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.isNsfw
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.player.components.MAX_BRIGHTNESS
@@ -105,6 +106,8 @@ class PlayerActivity : BaseActivity() {
     @Inject private lateinit var gesturePreferences: GesturePreferences
 
     @Inject private lateinit var playerPreferences: PlayerPreferences
+
+    @Inject private lateinit var extensionManager: ExtensionManager
 
     // AM (DISCORD_RPC) -->
     @Inject private lateinit var connectionPreferences: ConnectionPreferences
@@ -750,7 +753,8 @@ class PlayerActivity : BaseActivity() {
                     DiscordRPCService.setPlayerActivity(
                         context = this@PlayerActivity,
                         PlayerData(
-                            incognitoMode = stateData.currentSource?.isNsfw() == true || stateData.incognitoMode,
+                            incognitoMode =
+                            stateData.currentSource?.isNsfw(extensionManager) == true || stateData.incognitoMode,
                             paused = paused,
                             animeId = anime.id,
                             animeTitle = anime.ogTitle,

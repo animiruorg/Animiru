@@ -35,8 +35,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 class SimklApi(
     private val trackerId: Long,
     private val client: OkHttpClient,
-    private val json: Json,
     interceptor: SimklInterceptor,
+    private val json: Json,
 ) {
 
     private val authClient = client.newBuilder().addInterceptor(interceptor).build()

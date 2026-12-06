@@ -250,7 +250,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
                 // <-- AM
                 // Keyer
                 add(AnimeCoverKeyer(coverCache))
-                add(AnimeKeyer())
+                add(AnimeKeyer(coverCache, backgroundCache))
                 add(InstalledExtensionIconKeyer())
                 add(InstalledSourceIconKeyer())
                 // AM -->
