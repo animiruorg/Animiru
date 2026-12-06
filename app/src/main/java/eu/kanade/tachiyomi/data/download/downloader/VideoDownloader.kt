@@ -152,9 +152,10 @@ class VideoDownloader(
         )
 
         val subtitleTracks =
-            playlistResult.subtitleTracks + video.subtitleTracks.map { TrackResult.Url(it.url, it.lang) }
-        val audioTracks = playlistResult.audioTracks + video.audioTracks.map { TrackResult.Url(it.url, it.lang) }
-
+            (playlistResult.subtitleTracks + video.subtitleTracks.map { TrackResult.Url(it.url, it.lang) })
+                .map { it.copyTrackUrl() }
+        val audioTracks = (playlistResult.audioTracks + video.audioTracks.map { TrackResult.Url(it.url, it.lang) })
+            .map { it.copyTrackUrl() }
         val videoProgress = progress.register(VIDEO_WEIGHT)
         val subtitleProgress = subtitleTracks.map { progress.register(SUBTITLE_WEIGHT) }
         val audioProgress = audioTracks.map { progress.register(AUDIO_WEIGHT) }
@@ -248,6 +249,15 @@ class VideoDownloader(
             destDir = destDir,
             filename = filename,
         )
+    }
+
+    fun TrackResult.copyTrackUrl(): TrackResult {
+        return when (this) {
+            is TrackResult.Playlist -> this
+            is TrackResult.Url -> this.copy(
+                url = this.url.replace("okhttp://", "https://"),
+            )
+        }
     }
 
     private fun getDownloadCacheDir(download: Download): UniFile {
