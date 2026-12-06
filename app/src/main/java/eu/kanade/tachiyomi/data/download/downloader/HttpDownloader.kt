@@ -94,6 +94,7 @@ class HttpDownloader {
                 ?: destDir.createFile("$fileName.tmp")!!
 
             val headers = headersBuilder(file)
+            val url = url.replace("okhttp://", "https://")
 
             try {
                 client.newCachelessCallWithProgress(

@@ -142,8 +142,9 @@ class VideoDownloader(
             download.progress = percent
         }
 
+        val videoUrl = video.videoUrl.replace("okhttp://", "https://")
         val playlistResult = parsePlaylist(
-            url = video.videoUrl,
+            url = videoUrl,
             headers = videoHeaders,
             client = client,
             destDir = downloadDir,

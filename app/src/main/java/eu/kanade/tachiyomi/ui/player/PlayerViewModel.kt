@@ -106,6 +106,7 @@ import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.cacheImageDir
 import eu.kanade.tachiyomi.util.system.getWanIp
 import `is`.xyz.mpv.MPVNode
+import `is`.xyz.mpv.MPVStream
 import `is`.xyz.mpv.Utils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -897,6 +898,13 @@ class PlayerViewModel(
                 val episode = stateData.value.currentPlaylist.firstOrNull { it.id == episodeId }
                     ?: throw ExceptionWithStringResource("No episode loaded", AYMR.strings.no_episode_loaded)
                 setupEpisode(episode)
+
+                val mpvStreamFactory = try {
+                    (source as? AnimeHttpSource)?.createMPVStreamFactory()
+                } catch (_: Exception) {
+                    null
+                }
+                mpvStreamFactory?.let { MPVStream.registerStream("okhttp", it) }
 
                 val skipIntroLength = getAnimeSkipIntroLength()
                 updateCastUiData { it.copy(skipIntroLength = skipIntroLength.toLong()) }
