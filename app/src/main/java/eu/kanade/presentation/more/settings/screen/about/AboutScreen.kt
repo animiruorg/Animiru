@@ -151,19 +151,6 @@ object AboutScreen : Screen() {
                     }
                 }
 
-                // AY -->
-                item {
-                    TextPreferenceWidget(
-                        title = stringResource(MR.strings.help_translate),
-                        onPreferenceClick = {
-                            uriHandler.openUri(
-                                "https://aniyomi.org/docs/contribute#translation",
-                            )
-                        },
-                    )
-                }
-                // <-- AY
-
                 item {
                     TextPreferenceWidget(
                         title = stringResource(MR.strings.licenses),

@@ -52,6 +52,7 @@
     <string name="am.action_filter_unseen">Unseen</string>
     <string name="am.pref_enable_episode_name_hash">Enable episode name hash suffix</string>
     <string name="am.pref_enable_episode_name_hash_details">Ensures a unique hash suffix is added to episode names to prevent naming conflicts. If disabled, episodes with identical names cannot be downloaded.</string>
+    <string name="am.remove_from_library">Remove from library</string>
 
     <!-- Anime -->
     <string name="animeScreen.thumbnailSize">Thumbnail size</string>
