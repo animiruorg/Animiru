@@ -11,6 +11,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+### Fixed
+- Fix downloads being removed even if "After watching automatically delete" is disabled ([@Secozzi](https://github.com/Secozzi)) ([#283](https://github.com/animiruorg/Animiru/pull/283))
 
 ## [v0.20.1.2] - 2026-11-08
 ### Added
