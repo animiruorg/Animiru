@@ -30,8 +30,6 @@ private enum class ActiveGesture {
     PanX,
     PanY,
     Transform,
-
-    // A drag whose direction is disabled in settings: swallow it so it isn't treated as a tap
     Ignored,
 }
 
