@@ -87,7 +87,6 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.concurrent.atomics.plusAssign
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -353,6 +352,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         val hasDownloads = AtomicBoolean(false)
         val timeZone = TimeZone.currentSystemDefault()
         val fetchWindow = fetchInterval.getWindow(Clock.System.now().toLocalDateTime(timeZone).date, timeZone)
+        val updateDetails = libraryPreferences.autoUpdateMetadata.get()
 
         coroutineScope {
             animeToUpdate.groupBy { it.anime.source }.values
@@ -377,7 +377,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                                     anime,
                                 ) {
                                     try {
-                                        val newEpisodes = updateAnime(anime, fetchWindow)
+                                        val newEpisodes = updateAnime(anime, updateDetails, fetchWindow)
                                             .sortedByDescending { it.sourceOrder }
 
                                         if (newEpisodes.isNotEmpty()) {
@@ -447,14 +447,18 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
      * @param anime the anime to update.
      * @return a pair of the inserted and removed episodes.
      */
-    private suspend fun updateAnime(anime: Anime, fetchWindow: ClosedRange<Instant>): List<Episode> {
+    private suspend fun updateAnime(
+        anime: Anime,
+        updateDetails: Boolean,
+        fetchWindow: ClosedRange<Instant>,
+    ): List<Episode> {
         val source = sourceManager.getOrStub(anime.source)
 
         val update = updateAnimeFromRemote.awaitEpisodesUpdate(
             source = source,
             anime = anime,
-            fetchDetails = libraryPreferences.autoUpdateMetadata.get(),
-            fetchEpisodes = true,
+            updateDetails = updateDetails,
+            updateEpisodes = true,
             fetchWindow = fetchWindow,
         )
             .getOrThrow()

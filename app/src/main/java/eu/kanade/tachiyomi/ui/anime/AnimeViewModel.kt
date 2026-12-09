@@ -490,9 +490,9 @@ class AnimeViewModel(
                 fetchAllFromSource(
                     anime = anime,
                     manualFetch = false,
-                    fetchDetails = needRefreshInfo,
-                    fetchEpisodes = needRefreshEpisode,
-                    fetchSeasons = needRefreshSeason,
+                    updateDetails = needRefreshInfo,
+                    updateEpisodes = needRefreshEpisode,
+                    updateSeasons = needRefreshSeason,
                 )
             }
             isRefreshingData.value = false
@@ -508,9 +508,9 @@ class AnimeViewModel(
             fetchAllFromSource(
                 anime = getAnimeAndEpisodesAndSeasons.awaitAnime(animeId),
                 manualFetch = manualFetch,
-                fetchDetails = true,
-                fetchEpisodes = true,
-                fetchSeasons = true,
+                updateDetails = true,
+                updateEpisodes = true,
+                updateSeasons = true,
             )
             isRefreshingData.value = false
             // AY -->
@@ -561,14 +561,14 @@ class AnimeViewModel(
     private suspend fun fetchAllFromSource(
         anime: Anime,
         manualFetch: Boolean,
-        fetchDetails: Boolean,
-        fetchEpisodes: Boolean,
-        fetchSeasons: Boolean,
+        updateDetails: Boolean,
+        updateEpisodes: Boolean,
+        updateSeasons: Boolean,
     ) {
         val source = sourceManager.getOrStub(anime.source)
 
         // AY -->
-        if (fetchDetails) {
+        if (updateDetails) {
             syncRelatedAnime(forceRefresh = true)
         }
         // <-- AY
@@ -579,8 +579,8 @@ class AnimeViewModel(
                     val update = updateAnimeFromRemote.awaitEpisodesUpdate(
                         source = source,
                         anime = anime,
-                        fetchDetails = fetchDetails,
-                        fetchEpisodes = fetchEpisodes,
+                        updateDetails = updateDetails,
+                        updateEpisodes = updateEpisodes,
                         manualFetch = manualFetch,
                     )
                         .getOrThrow()
@@ -593,8 +593,8 @@ class AnimeViewModel(
                     val update = updateAnimeFromRemote.awaitSeasonsUpdate(
                         source = source,
                         anime = anime,
-                        fetchDetails = fetchDetails,
-                        fetchSeasons = fetchSeasons,
+                        updateDetails = updateDetails,
+                        updateSeasons = updateSeasons,
                         manualFetch = manualFetch,
                     )
                         .getOrThrow()
@@ -960,7 +960,7 @@ class AnimeViewModel(
                     val _ = updateAnimeFromRemote.awaitEpisodesUpdate(
                         source = state.source,
                         anime = s,
-                        fetchEpisodes = true,
+                        updateEpisodes = true,
                         manualFetch = manualFetch,
                     )
                 } catch (e: Throwable) {

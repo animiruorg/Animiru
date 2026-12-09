@@ -179,7 +179,7 @@ class MigrationListViewModel(
                 try {
                     val _ = updateAnimeFromRemote.awaitEpisodesUpdate(
                         result.first,
-                        fetchDetails = true,
+                        updateDetails = true,
                         manualFetch = true,
                     )
                         .getOrThrow()
@@ -230,7 +230,7 @@ class MigrationListViewModel(
 
             val localAnime = networkToLocalAnime(searchResult)
             try {
-                val _ = updateAnimeFromRemote.awaitEpisodesUpdate(localAnime, fetchEpisodes = true).getOrThrow()
+                val _ = updateAnimeFromRemote.awaitEpisodesUpdate(localAnime, updateEpisodes = true).getOrThrow()
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e)
             }
@@ -283,7 +283,7 @@ class MigrationListViewModel(
                             updateAnimeFromRemote.awaitSeasonsUpdate(
                                 source = source,
                                 anime = anime,
-                                fetchSeasons = true,
+                                updateSeasons = true,
                             )
                                 .getOrThrow()
                                 .anime
@@ -293,7 +293,7 @@ class MigrationListViewModel(
                             updateAnimeFromRemote.awaitEpisodesUpdate(
                                 source = source,
                                 anime = anime,
-                                fetchEpisodes = true,
+                                updateEpisodes = true,
                             )
                                 .getOrThrow()
                                 .anime

@@ -67,12 +67,12 @@ class MigrateAnimeUseCase(
             val fetchResult = when (target.fetchType) {
                 // AY -->
                 FetchType.Seasons -> {
-                    updateAnimeFromRemote.awaitSeasonsUpdate(target, fetchSeasons = true).getOrThrow()
+                    updateAnimeFromRemote.awaitSeasonsUpdate(target, updateSeasons = true).getOrThrow()
                         .let { FetchResult.Seasons(it) }
                 }
                 // <-- AY
                 FetchType.Episodes -> {
-                    updateAnimeFromRemote.awaitEpisodesUpdate(target, fetchEpisodes = true).getOrThrow()
+                    updateAnimeFromRemote.awaitEpisodesUpdate(target, updateEpisodes = true).getOrThrow()
                         .let { FetchResult.Episodes(it) }
                 }
             }

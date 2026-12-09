@@ -105,7 +105,7 @@ class MigrateSeasonSelectViewModel(
 
                         updateAnimeFromRemote.awaitSeasonsUpdate(
                             anime = anime,
-                            fetchSeasons = true,
+                            updateSeasons = true,
                         )
                             .getOrThrow()
                             .newSeasons
