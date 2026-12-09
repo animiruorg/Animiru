@@ -44,7 +44,7 @@ data class Episode(
             // AY -->
             fillermark = other.fillermark,
             // <-- AY
-            scanlator = other.scanlator?.ifBlank { null },
+            scanlator = other.scanlator?.trim().orEmpty(),
             // AY -->
             summary = other.summary?.ifBlank { null },
             previewUrl = other.previewUrl?.ifBlank { null },
@@ -71,7 +71,7 @@ data class Episode(
             name = "",
             dateUpload = null,
             episodeNumber = -1.0,
-            scanlator = null,
+            scanlator = "",
             // AY -->
             summary = null,
             previewUrl = null,

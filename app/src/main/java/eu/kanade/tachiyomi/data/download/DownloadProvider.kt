@@ -358,10 +358,13 @@ private val episodeDirLookupDispatcher = Dispatchers.IO.limitedParallelism(EPISO
 /**
  * The parts of a episode's directory name, each computed once however many name variations are built from them.
  */
-private class EpisodeDirNameParts(episodeName: String, val episodeScanlator: String?, private val episodeUrl: String) {
+private class EpisodeDirNameParts(episodeName: String, episodeScanlator: String?, private val episodeUrl: String) {
 
     /** The episode name, or a placeholder when it's blank. */
     val episodeName = episodeName.ifBlank { "Episode" }
+
+    /** Episodes without a scanlator store it as empty, while downloaded folders were named from a missing one. */
+    val episodeScanlator = episodeScanlator?.ifBlank { null }
 
     private val hashSuffix by lazy(LazyThreadSafetyMode.NONE) { "_${md5(episodeUrl).take(6)}" }
 
