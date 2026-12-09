@@ -342,8 +342,9 @@ class LibraryUpdateNotifier(
                     )
                 } else {
                     // "Episode 2.5 and 10 more"
-                    context.stringResource(
-                        AYMR.strings.notification_episodes_single_and_more,
+                    context.pluralStringResource(
+                        AMMR.plurals.notification_episodes_single_and_more,
+                        remaining,
                         displayableEpisodeNumbers.first(),
                         remaining,
                     )

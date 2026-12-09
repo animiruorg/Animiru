@@ -13,6 +13,10 @@
         <item quantity="one">Episodes %1$s and 1 more</item>
         <item quantity="other">Episodes %1$s and %2$d more</item>
     </plurals>
+    <plurals name="notification_episodes_single_and_more">
+        <item quantity="one">Episode %1$s and %2$d more</item>
+        <item quantity="other">Episode %1$s and %2$d more</item>
+    </plurals>
 
     <plurals name="missing_seasons">
         <item quantity="one">Missing %1$s season</item>

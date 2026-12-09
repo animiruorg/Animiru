@@ -85,7 +85,7 @@ import mihon.core.navigation.RestoreBackupRoute
 import mihon.core.navigation.StorageRoute
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
-import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.storage.displayablePath
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.anime.model.Anime
@@ -147,7 +147,7 @@ data object SettingsDataScreen : SearchableSettings {
                     scope.launch {
                         try {
                             withContext(Dispatchers.IO) { viewModel.delete(it) }
-                            context.toast(context.stringResource(MR.strings.cache_deleted, it.size))
+                            context.toast(context.pluralStringResource(MR.plurals.cache_deleted, it.size, it.size))
                         } catch (e: Throwable) {
                             logcat(LogPriority.ERROR, e)
                             context.toast(MR.strings.cache_delete_error)
