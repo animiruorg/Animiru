@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.result.ResultEffect
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.browse.ExtensionScreen
+import eu.kanade.presentation.browse.PrivateExtensionUninstallDialog
 import eu.kanade.presentation.browse.SourceOptionsDialog
 import eu.kanade.presentation.browse.SourcesScreen
 import eu.kanade.tachiyomi.data.connection.discord.DiscordRPCService
@@ -31,6 +32,7 @@ import eu.kanade.tachiyomi.ui.browse.extension.ExtensionsViewModel
 import eu.kanade.tachiyomi.ui.browse.source.SourcesViewModel
 import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import mihon.core.navigation.BrowseSourceRoute
@@ -55,6 +57,7 @@ fun BrowseTab() {
     val sourcesViewModel = metroViewModel<SourcesViewModel>()
     val sourcesState by sourcesViewModel.state.collectAsStateWithLifecycle()
     val updateCount by sourcesViewModel.sourcePreferences.extensionUpdatesCount.collectAsState()
+    var privateExtensionToUninstall by remember { mutableStateOf<Extension.Installed?>(null) }
 
     val extensionViewModel = metroViewModel<ExtensionsViewModel>()
     val extensionsState by extensionViewModel.state.collectAsStateWithLifecycle()
@@ -116,7 +119,13 @@ fun BrowseTab() {
                 onLongClickItem = { extension ->
                     when (extension) {
                         is Extension.Available -> extensionViewModel.installExtension(extension)
-                        is Extension.Installed -> extensionViewModel.uninstallExtension(extension)
+                        is Extension.Installed -> {
+                            if (context.isPackageInstalled(extension.pkgName)) {
+                                extensionViewModel.uninstallExtension(extension)
+                            } else {
+                                privateExtensionToUninstall = extension
+                            }
+                        }
                     }
                 },
                 onClickItemCancel = extensionViewModel::cancelInstallUpdateExtension,
@@ -136,6 +145,18 @@ fun BrowseTab() {
                 onChangeSearchQuery = extensionViewModel::search,
                 modifier = Modifier.alpha(abs(alpha.coerceAtMost(0f))),
             )
+
+            privateExtensionToUninstall?.let { extension ->
+                PrivateExtensionUninstallDialog(
+                    extension = extension,
+                    onConfirm = {
+                        extensionViewModel.uninstallExtension(extension)
+                    },
+                    onDismissRequest = {
+                        privateExtensionToUninstall = null
+                    },
+                )
+            }
         }
     }
 
