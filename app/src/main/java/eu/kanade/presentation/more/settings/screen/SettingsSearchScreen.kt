@@ -213,10 +213,7 @@ private fun SearchResult(
                     contentPadding = contentPadding,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    items(
-                        items = it,
-                        key = { i -> i.hashCode() },
-                    ) { item ->
+                    items(items = it) { item ->
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
