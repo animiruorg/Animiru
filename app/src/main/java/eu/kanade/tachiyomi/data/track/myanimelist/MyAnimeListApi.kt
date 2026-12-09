@@ -227,7 +227,7 @@ class MyAnimeListApi(
             summary = searchItem.synopsis
             total_episodes = searchItem.numEpisodes
             score = searchItem.mean
-            cover_url = searchItem.covers?.large.orEmpty()
+            cover_url = (searchItem.covers?.large ?: searchItem.covers?.medium).orEmpty()
             tracking_url = "https://myanimelist.net/anime/$remote_id"
             publishing_status = searchItem.status.replace("_", " ")
             publishing_type = searchItem.mediaType.replace("_", " ")
