@@ -63,45 +63,6 @@ fun Anime.toSAnime(): SAnime = SAnime.create().also {
     it.memo = memo
 }
 
-fun Anime.copyFrom(other: SAnime): Anime {
-    // AM (CUSTOM_INFORMATION) -->
-    val author = other.author ?: ogAuthor
-    val artist = other.artist ?: ogArtist
-    val description = other.description ?: ogDescription
-    val genres = if (other.genre != null) {
-        other.getGenres()
-    } else {
-        ogGenre
-    }
-    // <-- AM (CUSTOM_INFORMATION)
-    val thumbnailUrl = other.thumbnail_url ?: thumbnailUrl
-    // AY -->
-    val backgroundUrl = other.background_url ?: backgroundUrl
-    // <-- AY
-    return this.copy(
-        // AM (CUSTOM_INFORMATION) -->
-        ogAuthor = author,
-        ogArtist = artist,
-        ogDescription = description,
-        ogGenre = genres,
-        // <-- AM (CUSTOM_INFORMATION)
-        thumbnailUrl = thumbnailUrl,
-        // AM (CUSTOM_INFORMATION) -->
-        ogStatus = other.status.toLong(),
-        // <-- AM (CUSTOM_INFORMATION)
-        // AY -->
-        backgroundUrl = backgroundUrl,
-        // <-- AY
-        updateStrategy = other.update_strategy,
-        // AY -->
-        fetchType = other.fetch_type,
-        seasonNumber = other.season_number,
-        // <-- AY
-        initialized = other.initialized && initialized,
-        memo = other.memo,
-    )
-}
-
 fun Anime.hasCustomCover(coverCache: CoverCache): Boolean {
     return coverCache.hasCustomCover(id)
 }
