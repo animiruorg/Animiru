@@ -73,6 +73,7 @@ import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.isNsfw
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
+import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.player.components.MAX_BRIGHTNESS
 import eu.kanade.tachiyomi.util.system.powerManager
 import eu.kanade.tachiyomi.util.system.startActivityOrToast
@@ -86,6 +87,7 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
+import tachiyomi.core.common.Constants
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
@@ -280,7 +282,7 @@ class PlayerActivity : BaseActivity() {
                         ) {
                             enterPictureInPictureMode(createPipParams())
                         } else {
-                            finish()
+                            navigateUp()
                         }
                     },
                     modifier = Modifier
@@ -301,6 +303,27 @@ class PlayerActivity : BaseActivity() {
         }
 
         onNewIntent(this.intent)
+    }
+
+    private fun navigateUp() {
+        if (isTaskRoot) {
+            openAnimeScreen()
+            finish()
+        } else {
+            onBackPressedDispatcher.onBackPressed()
+        }
+    }
+
+    private fun openAnimeScreen() {
+        viewModel.stateData.value.currentAnime?.id?.let { id ->
+            startActivity(
+                Intent(this, MainActivity::class.java).apply {
+                    action = Constants.SHORTCUT_ANIME
+                    putExtra(Constants.ANIME_EXTRA, id)
+                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                },
+            )
+        }
     }
 
     override fun onDestroy() {
