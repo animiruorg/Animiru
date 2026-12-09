@@ -35,7 +35,9 @@ import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.presentation.more.settings.screen.openSettings
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsGesturesScreen.SkipIntroLengthDialog
+import eu.kanade.presentation.util.LEGACY_STORAGE_PERMISSION
 import eu.kanade.presentation.util.formatEpisodeNumber
+import eu.kanade.presentation.util.hasLegacyStoragePermission
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.animesource.model.FetchType
@@ -79,6 +81,7 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.anime.model.Anime
 import tachiyomi.domain.episode.model.Episode
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.screens.LoadingScreen
 
@@ -442,6 +445,14 @@ fun AnimeScreen(
                     if (it == null) return@rememberLauncherForActivityResult
                     vm.editImage(context, it)
                 }
+                val requestStoragePermission =
+                    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                        if (granted) {
+                            vm.saveImage(context)
+                        } else {
+                            context.toast(MR.strings.missing_storage_permission)
+                        }
+                    }
                 AnimeImagesDialog(
                     anime = anime!!,
                     snackbarHostState = vm.snackbarHostState,
@@ -453,7 +464,13 @@ fun AnimeScreen(
                     isCustomBackground = remember(anime) { vm.hasCustomBackground() },
                     // <-- AY
                     onShareClick = { vm.shareImage(context) },
-                    onSaveClick = { vm.saveImage(context) },
+                    onSaveClick = {
+                        if (context.hasLegacyStoragePermission()) {
+                            vm.saveImage(context)
+                        } else {
+                            requestStoragePermission.launch(LEGACY_STORAGE_PERMISSION)
+                        }
+                    },
                     onEditClick = {
                         when (it) {
                             EditCoverAction.EDIT -> getContent.launchOrToast(context, "image/*")
