@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.source
 
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.animesource.AnimeSource
+import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import mihon.domain.extension.model.ContentWarning
 import tachiyomi.domain.source.model.StubSource
@@ -14,14 +15,21 @@ fun AnimeSource.getNameForAnimeInfo(preferences: SourcePreferences): String {
     val isInEnabledLanguages = lang in enabledLanguages
     return when {
         // For edge cases where user disables a source they got anime of in their library.
-        hasOneActiveLanguages && !isInEnabledLanguages -> toString()
+        hasOneActiveLanguages && !isInEnabledLanguages -> displayName
         // Hide the language tag when only one language is used.
         hasOneActiveLanguages && isInEnabledLanguages -> name
-        else -> toString()
+        else -> displayName
     }
 }
 
 fun AnimeSource.isLocalOrStub(): Boolean = isLocal() || this is StubSource
+
+/**
+ * The source's name with its language, as [HttpSource.toString] gives it. A source implementing [Source] directly has
+ * no such [toString], and the default one changes on every launch, which would move its downloads.
+ */
+val AnimeSource.displayName: String
+    get() = if (this is AnimeHttpSource || isLocalOrStub()) toString() else "$name (${lang.uppercase()})"
 
 // AM (DISCORD_RPC) -->
 suspend fun AnimeSource?.isNsfw(extensionManager: ExtensionManager): Boolean {
