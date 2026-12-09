@@ -92,7 +92,14 @@ class Jellyfin(
         saveCredentials("user", "pass")
     }
 
-    override fun getAcceptedSources() = listOf("eu.kanade.tachiyomi.animeextension.all.jellyfin.Jellyfin")
+    override fun getAcceptedSources() = listOf(
+        1100359934660540567L, // Jellyfin (1) (versionId = 2)
+        5716273013801838310L, // Jellyfin (2) (versionId = 2)
+        7066619062139039107L, // Jellyfin (3) (versionId = 2)
+        8925551562887732093L, // Jellyfin (1) (versionId = 3)
+        7946973714091475038L, // Jellyfin (2) (versionId = 3)
+        5104944909146078015L, // Jellyfin (3) (versionId = 3)
+    )
 
     override suspend fun match(anime: Anime): TrackSearch? {
         val url = when {
