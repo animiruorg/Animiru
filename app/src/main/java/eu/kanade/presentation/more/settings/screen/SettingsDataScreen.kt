@@ -1,6 +1,5 @@
 package eu.kanade.presentation.more.settings.screen
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -60,6 +59,7 @@ import eu.kanade.tachiyomi.data.export.LibraryExporter
 import eu.kanade.tachiyomi.data.export.LibraryExporter.ExportOptions
 import eu.kanade.tachiyomi.util.lang.Hash.md5
 import eu.kanade.tachiyomi.util.system.DeviceUtil
+import eu.kanade.tachiyomi.util.system.launchOrToast
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.Dispatchers
@@ -219,13 +219,7 @@ data object SettingsDataScreen : SearchableSettings {
         return Preference.PreferenceItem.TextPreference(
             title = stringResource(MR.strings.pref_storage_location),
             subtitle = storageLocationText(storagePreferences.baseStorageDirectory),
-            onClick = {
-                try {
-                    pickStorageLocation.launch(null)
-                } catch (e: ActivityNotFoundException) {
-                    context.toast(MR.strings.file_picker_error)
-                }
-            },
+            onClick = { pickStorageLocation.launchOrToast(context, null) },
         )
     }
 
@@ -289,7 +283,7 @@ data object SettingsDataScreen : SearchableSettings {
                                                 if (DeviceUtil.isMiui && DeviceUtil.isMiuiOptimizationDisabled()) {
                                                     context.toast(MR.strings.restore_miui_warning)
                                                 }
-                                                chooseBackup.launch(arrayOf("*/*"))
+                                                chooseBackup.launchOrToast(context, arrayOf("*/*"))
                                             } else {
                                                 context.toast(MR.strings.restore_in_progress)
                                             }
@@ -442,7 +436,7 @@ data object SettingsDataScreen : SearchableSettings {
                 options = exportOptions,
                 onConfirm = { options ->
                     exportOptions = options
-                    saveFileLauncher.launch("animiru_library.csv")
+                    saveFileLauncher.launchOrToast(context, "animiru_library.csv")
                 },
                 onDismissRequest = { showDialog = false },
             )

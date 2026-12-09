@@ -75,6 +75,7 @@ import eu.kanade.tachiyomi.source.isNsfw
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.player.components.MAX_BRIGHTNESS
 import eu.kanade.tachiyomi.util.system.powerManager
+import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.Dispatchers
@@ -677,7 +678,7 @@ class PlayerActivity : BaseActivity() {
             context = applicationContext,
             message = stringResource(AYMR.strings.share_screenshot_info, anime.title, episode.name, seconds),
         )
-        startActivity(intent)
+        startActivityOrToast(intent)
     }
 
     /**

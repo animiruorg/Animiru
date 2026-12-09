@@ -47,6 +47,8 @@ import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSearchEvent
 import eu.kanade.tachiyomi.ui.home.TabEvent
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.util.system.copyToClipboard
+import eu.kanade.tachiyomi.util.system.launchOrToast
+import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.Dispatchers
@@ -454,7 +456,7 @@ fun AnimeScreen(
                     onSaveClick = { vm.saveImage(context) },
                     onEditClick = {
                         when (it) {
-                            EditCoverAction.EDIT -> getContent.launch("image/*")
+                            EditCoverAction.EDIT -> getContent.launchOrToast(context, "image/*")
                             EditCoverAction.DELETE -> vm.deleteCustomImage(context)
                             EditCoverAction.ADD_TO_LIBRARY -> vm.addToLibraryWarning(context)
                         }
@@ -559,13 +561,8 @@ private fun openAnimeInWebView(navigator: Navigator, anime_: Anime?, source_: An
 }
 
 private fun shareAnime(context: Context, anime_: Anime?, source_: AnimeSource?) {
-    try {
-        getAnimeUrl(anime_, source_)?.let { url ->
-            val intent = url.toUri().toShareIntent(context, type = "text/plain")
-            context.startActivity(intent)
-        }
-    } catch (e: Exception) {
-        context.toast(e.message)
+    getAnimeUrl(anime_, source_)?.let { url ->
+        context.startActivityOrToast(url.toUri().toShareIntent(context, type = "text/plain"))
     }
 }
 

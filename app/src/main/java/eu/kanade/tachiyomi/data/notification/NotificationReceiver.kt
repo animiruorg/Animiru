@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.ui.player.PlayerActivity
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.getParcelableExtraCompat
 import eu.kanade.tachiyomi.util.system.notificationManager
+import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.CoroutineScope
@@ -130,7 +131,7 @@ class NotificationReceiver : BroadcastReceiver() {
      * @param uri path of file
      */
     private fun shareImage(context: Context, uri: Uri) {
-        context.startActivity(uri.toShareIntent(context))
+        context.startActivityOrToast(uri.toShareIntent(context))
     }
 
     /**
@@ -140,7 +141,7 @@ class NotificationReceiver : BroadcastReceiver() {
      * @param path path of file
      */
     private fun shareFile(context: Context, uri: Uri, fileMimeType: String) {
-        context.startActivity(uri.toShareIntent(context, fileMimeType))
+        context.startActivityOrToast(uri.toShareIntent(context, fileMimeType))
     }
 
     /**
