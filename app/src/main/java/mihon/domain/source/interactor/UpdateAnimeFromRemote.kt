@@ -197,11 +197,7 @@ class UpdateAnimeFromRemote(
         remoteAnime: SAnime,
         manualFetch: Boolean,
     ): Boolean {
-        val remoteTitle = try {
-            remoteAnime.title
-        } catch (_: UninitializedPropertyAccessException) {
-            ""
-        }
+        val remoteTitle = remoteAnime.title
 
         // if the anime isn't a favorite, set its title from source and update in db
         val title =
