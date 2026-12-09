@@ -19,7 +19,7 @@ import eu.kanade.presentation.more.storage.components.CumulativeStorage
 import eu.kanade.presentation.more.storage.components.SelectStorageCategory
 import eu.kanade.presentation.more.storage.components.StorageItem
 import eu.kanade.presentation.more.storage.data.StorageData
-import eu.kanade.presentation.util.isTabletUi
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.domain.category.model.Category
 import tachiyomi.i18n.animiru.AMMR
 import tachiyomi.presentation.core.components.material.padding

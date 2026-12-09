@@ -353,6 +353,13 @@ class BrowseSourceViewModel(
         state.update { it.copy(dialog = dialog) }
     }
 
+    fun showMigrateDialog(currentAnimeId: Long, target: Anime) {
+        viewModelScope.launch {
+            val current = getAnime.await(currentAnimeId) ?: return@launch
+            setDialog(Dialog.Migrate(target = target, current = current))
+        }
+    }
+
     fun setToolbarQuery(query: String?) {
         state.update { it.copy(toolbarQuery = query) }
     }

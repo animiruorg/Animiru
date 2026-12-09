@@ -31,7 +31,6 @@ import animiru.domain.player.model.SubtitleJustification
 import animiru.domain.player.model.SubtitlesBorderStyle
 import animiru.domain.player.model.VideoFilters
 import animiru.domain.player.service.SubtitleAssOverride
-import cafe.adriel.voyager.core.annotation.InternalVoyagerApi
 import eu.kanade.presentation.theme.playerRippleConfiguration
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel.PlayerEvent
 import eu.kanade.tachiyomi.ui.player.cast.CastDialog
@@ -70,7 +69,6 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-@OptIn(InternalVoyagerApi::class)
 @Composable
 fun PlayerScreen(
     viewModel: PlayerViewModel,

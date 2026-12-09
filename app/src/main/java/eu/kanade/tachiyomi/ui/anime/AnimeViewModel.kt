@@ -76,7 +76,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -92,6 +94,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -303,6 +306,9 @@ class AnimeViewModel(
             // <-- AM
         }
     }
+
+    private val _navigationEvent: Channel<NavigationEvent> = Channel()
+    val navigationEvent: Flow<NavigationEvent> = _navigationEvent.receiveAsFlow()
 
     private val animeAndEpisodesAndSeasons = combine(
         flow {
@@ -767,7 +773,9 @@ class AnimeViewModel(
                 appScope.launch { addTracks.bindEnhancedTrackers(anime, state.source) }
                 // AY -->
                 if (!isFromChangeCategory && autoOpenTrack && anime.fetchType == FetchType.Episodes) {
-                    showTrackDialog()
+                    _navigationEvent.send(
+                        NavigationEvent.OpenTrackDialog(state.anime.id, state.anime.title, state.source.id),
+                    )
                 }
                 // <-- AY
             }
@@ -1850,7 +1858,7 @@ class AnimeViewModel(
         data object RemoveFromLibrary : Dialog
 
         // AY -->
-        data class ShowQualities(val episode: Episode, val anime: Anime, val source: AnimeSource) : Dialog
+//        data class ShowQualities(val episode: Episode, val anime: Anime, val source: AnimeSource) : Dialog
         // <-- AY
 
         // AM (CUSTOM_INFORMATION) -->
@@ -1864,7 +1872,6 @@ class AnimeViewModel(
         data object SeasonSettingsSheet : Dialog
 
         // <-- AY
-        data object TrackSheet : Dialog
         data object FullImages : Dialog
     }
 
@@ -1882,10 +1889,6 @@ class AnimeViewModel(
             FetchType.Episodes -> Dialog.EpisodeSettingsSheet
             FetchType.Seasons -> Dialog.SeasonSettingsSheet
         }
-    }
-
-    fun showTrackDialog() {
-        dialog.value = Dialog.TrackSheet
     }
 
     fun showImagesDialog() {
@@ -1910,7 +1913,11 @@ class AnimeViewModel(
 
     private fun showQualitiesDialog(episode: Episode) {
         val successState = successState ?: return
-        dialog.value = Dialog.ShowQualities(episode, successState.anime, successState.source)
+        viewModelScope.launch {
+            _navigationEvent.send(
+                NavigationEvent.OpenQualitiesSheet(episode, successState.anime.id, successState.source.id),
+            )
+        }
     }
     // <-- AY
 
@@ -1930,6 +1937,13 @@ class AnimeViewModel(
         val seasons: List<AnimeSeasonItem>,
         // <-- AM
     )
+
+    // AM -->
+    sealed interface NavigationEvent {
+        data class OpenQualitiesSheet(val episode: Episode, val animeId: Long, val sourceId: Long) : NavigationEvent
+        data class OpenTrackDialog(val animeId: Long, val animeTitle: String, val sourceId: Long) : NavigationEvent
+    }
+    // <-- AM
 
     sealed interface State {
         @Immutable

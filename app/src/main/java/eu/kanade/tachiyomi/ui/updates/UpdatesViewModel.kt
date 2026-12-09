@@ -424,14 +424,11 @@ class UpdatesViewModel(
 
     // AY -->
     private fun showQualitiesDialog(update: UpdatesWithRelations) {
-        setDialog(
-            Dialog.ShowQualities(
-                update.episodeName,
-                update.episodeId,
-                update.animeId,
-                update.sourceId,
-            ),
-        )
+        viewModelScope.launch {
+            _events.send(
+                Event.OpenEpisodeOptionsSheet(update.episodeName, update.episodeId, update.animeId, update.sourceId),
+            )
+        }
     }
     // <-- AY
 
@@ -591,20 +588,20 @@ class UpdatesViewModel(
     sealed interface Dialog {
         data class DeleteConfirmation(val toDelete: List<UpdatesItem>) : Dialog
         data object FilterSheet : Dialog
-
-        // AY -->
-        data class ShowQualities(
-            val episodeTitle: String,
-            val episodeId: Long,
-            val animeId: Long,
-            val sourceId: Long,
-        ) : Dialog
-        // <-- AY
     }
 
     sealed interface Event {
         data object InternalError : Event
         data class LibraryUpdateTriggered(val started: Boolean) : Event
+
+        // AM -->
+        data class OpenEpisodeOptionsSheet(
+            val episodeTitle: String,
+            val episodeId: Long,
+            val animeId: Long,
+            val sourceId: Long,
+        ) : Event
+        // <-- AM
     }
 }
 

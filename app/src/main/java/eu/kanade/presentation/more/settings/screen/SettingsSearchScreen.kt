@@ -45,8 +45,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
+import androidx.navigation3.runtime.NavKey
 import eu.kanade.presentation.components.UpIcon
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsAdvancedScreen
@@ -56,8 +55,8 @@ import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsGestures
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsPlayerScreen
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsSubtitleScreen
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsTorrentScreen
-import eu.kanade.presentation.util.Screen
 import kotlinx.coroutines.flow.collectLatest
+import mihon.core.navigation.LocalNavigator
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Close
 import tachiyomi.i18n.MR
@@ -66,114 +65,110 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
-import cafe.adriel.voyager.core.screen.Screen as VoyagerScreen
 
-class SettingsSearchScreen(
-    // AY -->
-    val isPlayer: Boolean = false,
-    // <-- AY
-) : Screen() {
+@Composable
+fun SettingsSearchScreen(
+    // AM -->
+    isPlayer: Boolean,
+    // <-- AM
+) {
+    val navigator = LocalNavigator.current
+    val softKeyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    val focusRequester = remember { FocusRequester() }
+    val listState = rememberLazyListState()
 
-    @Composable
-    override fun Content() {
-        val navigator = LocalNavigator.currentOrThrow
-        val softKeyboardController = LocalSoftwareKeyboardController.current
-        val focusManager = LocalFocusManager.current
-        val focusRequester = remember { FocusRequester() }
-        val listState = rememberLazyListState()
-
-        // Hide keyboard on change screen
-        DisposableEffect(Unit) {
-            onDispose {
-                softKeyboardController?.hide()
-            }
+    // Hide keyboard on change screen
+    DisposableEffect(Unit) {
+        onDispose {
+            softKeyboardController?.hide()
         }
+    }
 
-        // Hide keyboard on outside text field is touched
-        LaunchedEffect(listState.isScrollInProgress) {
-            if (listState.isScrollInProgress) {
-                focusManager.clearFocus()
-            }
+    // Hide keyboard on outside text field is touched
+    LaunchedEffect(listState.isScrollInProgress) {
+        if (listState.isScrollInProgress) {
+            focusManager.clearFocus()
         }
+    }
 
-        // Request text field focus on launch
-        LaunchedEffect(focusRequester) {
-            focusRequester.requestFocus()
-        }
+    // Request text field focus on launch
+    LaunchedEffect(focusRequester) {
+        focusRequester.requestFocus()
+    }
 
-        val textFieldState = rememberTextFieldState()
-        Scaffold(
-            topBar = {
-                Column {
-                    TopAppBar(
-                        navigationIcon = {
-                            val canPop = remember { navigator.canPop }
-                            if (canPop) {
-                                IconButton(onClick = navigator::pop) {
-                                    UpIcon()
-                                }
+    val textFieldState = rememberTextFieldState()
+    Scaffold(
+        topBar = {
+            Column {
+                TopAppBar(
+                    navigationIcon = {
+                        val canPop = remember { navigator.canPop }
+                        if (canPop) {
+                            IconButton(onClick = navigator::pop) {
+                                UpIcon()
                             }
-                        },
-                        title = {
-                            BasicTextField(
-                                state = textFieldState,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .focusRequester(focusRequester)
-                                    .runOnEnterKeyPressed(action = focusManager::clearFocus),
-                                textStyle = MaterialTheme.typography.bodyLarge
-                                    .copy(color = MaterialTheme.colorScheme.onSurface),
-                                lineLimits = TextFieldLineLimits.SingleLine,
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                onKeyboardAction = { focusManager.clearFocus() },
-                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                                decorator = {
-                                    if (textFieldState.text.isEmpty()) {
-                                        Text(
-                                            text = stringResource(
-                                                // AY -->
-                                                resource = if (isPlayer) {
-                                                    AYMR.strings.action_search_player_settings
-                                                } else {
-                                                    MR.strings.action_search_settings
-                                                },
-                                                // <-- AY
-                                            ),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            style = MaterialTheme.typography.bodyLarge,
-                                        )
-                                    }
-                                    it()
-                                },
-                            )
-                        },
-                        actions = {
-                            if (textFieldState.text.isNotEmpty()) {
-                                IconButton(onClick = { textFieldState.clearText() }) {
-                                    Icon(
-                                        imageVector = MaterialSymbols.Rounded.Close,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        }
+                    },
+                    title = {
+                        BasicTextField(
+                            state = textFieldState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(focusRequester)
+                                .runOnEnterKeyPressed(action = focusManager::clearFocus),
+                            textStyle = MaterialTheme.typography.bodyLarge
+                                .copy(color = MaterialTheme.colorScheme.onSurface),
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            onKeyboardAction = { focusManager.clearFocus() },
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            decorator = {
+                                if (textFieldState.text.isEmpty()) {
+                                    Text(
+                                        text = stringResource(
+                                            // AY -->
+                                            resource = if (isPlayer) {
+                                                AYMR.strings.action_search_player_settings
+                                            } else {
+                                                MR.strings.action_search_settings
+                                            },
+                                            // <-- AY
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodyLarge,
                                     )
                                 }
+                                it()
+                            },
+                        )
+                    },
+                    actions = {
+                        if (textFieldState.text.isNotEmpty()) {
+                            IconButton(onClick = { textFieldState.clearText() }) {
+                                Icon(
+                                    imageVector = MaterialSymbols.Rounded.Close,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
-                        },
-                    )
-                    HorizontalDivider()
-                }
-            },
-        ) { contentPadding ->
-            SearchResult(
-                searchKey = { textFieldState.text.toString() },
-                // AY -->
-                isPlayer = isPlayer,
-                // <-- AY
-                listState = listState,
-                contentPadding = contentPadding,
-            ) { result ->
-                SearchableSettings.highlightKey = result.highlightKey
-                navigator.replace(result.route)
+                        }
+                    },
+                )
+                HorizontalDivider()
             }
+        },
+    ) { contentPadding ->
+        SearchResult(
+            searchKey = { textFieldState.text.toString() },
+            // AY -->
+            isPlayer = isPlayer,
+            // <-- AY
+            listState = listState,
+            contentPadding = contentPadding,
+        ) { result ->
+            SearchableSettings.highlightKey = result.highlightKey
+            navigator.replace(result.route)
         }
     }
 }
@@ -194,12 +189,11 @@ private fun SearchResult(
     val context = LocalContext.current
 
     val index = if (isPlayer) getPlayerIndex() else getIndex()
-    val playerSettingsLabel = remember { AYMR.strings.label_player_settings.getString(context) }
     // <-- AY
     // The query is read here rather than in composition, so typing doesn't rebuild the index on every key
     val result by produceState<List<SearchResultItem>?>(initialValue = null, index) {
         snapshotFlow(searchKey).collectLatest { searchKey ->
-            value = if (searchKey.isEmpty()) null else search(index, searchKey, isLtr, isPlayer, playerSettingsLabel)
+            value = if (searchKey.isEmpty()) null else search(index, searchKey, isLtr)
         }
     }
 
@@ -255,10 +249,6 @@ private fun search(
     index: List<SettingsData>,
     searchKey: String,
     isLtr: Boolean,
-    // AM -->
-    isPlayer: Boolean,
-    playerSettingsLabel: String,
-    // <-- AM
 ): List<SearchResultItem> {
     return index.asSequence()
         .flatMap { settingsData ->
@@ -311,11 +301,11 @@ private fun search(
 @Composable
 @NonRestartableComposable
 private fun getIndex() = settingScreens
-    .map { screen ->
+    .map { route ->
         SettingsData(
-            title = stringResource(screen.getTitleRes()),
-            route = screen,
-            contents = screen.getPreferences(),
+            title = stringResource(route.getTitleRes()),
+            route = route,
+            contents = route.getPreferences(),
         )
     }
 
@@ -337,11 +327,11 @@ private fun getLocalizedBreadcrumb(path: String, node: String?, isLtr: Boolean):
 @Composable
 @NonRestartableComposable
 private fun getPlayerIndex() = playerSettingScreens
-    .map { screen ->
+    .map { route ->
         SettingsData(
-            title = stringResource(screen.getTitleRes()),
-            route = screen,
-            contents = screen.getPreferences(),
+            title = stringResource(route.getTitleRes()),
+            route = route,
+            contents = route.getPreferences(),
         )
     }
 
@@ -372,12 +362,12 @@ private val settingScreens = listOf(
 
 private data class SettingsData(
     val title: String,
-    val route: VoyagerScreen,
+    val route: NavKey,
     val contents: List<Preference>,
 )
 
 private data class SearchResultItem(
-    val route: VoyagerScreen,
+    val route: NavKey,
     val title: String,
     val breadcrumbs: String,
     val highlightKey: String,

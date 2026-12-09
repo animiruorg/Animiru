@@ -1,7 +1,8 @@
 package eu.kanade.tachiyomi.ui.home
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.graphics.res.animatedVectorResource
+import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
+import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.Badge
@@ -16,294 +17,377 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
-import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
-import cafe.adriel.voyager.navigator.tab.TabNavigator
-import eu.kanade.presentation.util.Screen
-import eu.kanade.presentation.util.isTabletUi
-import eu.kanade.tachiyomi.ui.anime.AnimeScreen
+import androidx.navigation3.runtime.NavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.result.LocalResultEventBus
+import androidx.navigation3.runtime.result.ResultEffect
+import eu.kanade.presentation.util.rememberAnimatedVectorPainter
+import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.ui.browse.BrowseShowExtensionsEvent
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
-import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
 import eu.kanade.tachiyomi.ui.history.HistoryTab
+import eu.kanade.tachiyomi.ui.library.LibrarySearchEvent
 import eu.kanade.tachiyomi.ui.library.LibraryTab
 import eu.kanade.tachiyomi.ui.more.MoreTab
 import eu.kanade.tachiyomi.ui.updates.UpdatesTab
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
+import mihon.core.navigation.AnimeRoute
+import mihon.core.navigation.DownloadQueueRoute
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.Navigator
+import mihon.core.navigation.NavigatorDisplay
+import mihon.core.navigation.rememberNavigator
+import mihon.presentation.core.util.isTabletUi
 import soup.compose.material.motion.animation.materialFadeThroughIn
 import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
+import tachiyomi.presentation.core.i18n.stringResource
 
-object HomeScreen : Screen() {
+@Serializable
+sealed interface TopLevelRoute : NavKey {
 
-    private val librarySearchEvent = Channel<String>()
-    private val openTabEvent = Channel<Tab>()
-    private val showBottomNavEvent = Channel<Boolean>()
+    val reselectEventKey: String
+        get() = "TabReselectEvent:$this"
 
-    @Suppress("ConstPropertyName")
-    private const val TabFadeDuration = 200
-
-    @Suppress("ConstPropertyName")
-    private const val TabNavigatorKey = "HomeTabs"
-
-    private val TABS = listOf(
-        LibraryTab,
-        UpdatesTab,
-        HistoryTab,
-        BrowseTab,
-        MoreTab,
-    )
+    // AM -->
+    val reselectHoldEventKey: String
+        get() = "TabReselectHoldEvent:$this"
+    // <-- AM
 
     @Composable
-    override fun Content() {
-        val navigator = LocalNavigator.currentOrThrow
-        TabNavigator(
-            tab = LibraryTab,
-            key = TabNavigatorKey,
-        ) { tabNavigator ->
-            // AM (NAVIGATION_PILL) -->
-            // Provide usable navigator to content screen
-            CompositionLocalProvider(LocalNavigator provides navigator) {
-                val currentTabIndex by remember {
-                    // AM -->
-                    derivedStateOf { TABS.indexOfFirst { it::class == tabNavigator.current::class } }
-                    // <-- AM
-                }
+    fun options(isSelected: Boolean): TabOptions
 
-                var oldIndex by remember { mutableIntStateOf(currentTabIndex) }
-
-                LaunchedEffect(currentTabIndex) {
-                    oldIndex = currentTabIndex
-                }
-
-                val tabletUi = isTabletUi()
-                val navigationSuiteType = if (tabletUi) {
-                    NavigationSuiteType.NavigationRail
-                } else {
-                    NavigationSuiteType.NavigationBar
-                }
-                val navigationSuiteState = rememberNavigationSuiteScaffoldState()
-                LaunchedEffect(navigationSuiteState, tabletUi) {
-                    if (tabletUi) navigationSuiteState.show()
-                    showBottomNavEvent.receiveAsFlow().collectLatest { show ->
-                        if (tabletUi || show) {
-                            navigationSuiteState.show()
-                        } else {
-                            navigationSuiteState.hide()
-                        }
-                    }
-                }
-
-                // AM -->
-                NavigationSuiteScaffoldLayout(
-                    // <-- AM
-                    navigationSuiteType = navigationSuiteType,
-                    state = navigationSuiteState,
-                    navigationSuite = {
-                        if (navigationSuiteType == NavigationSuiteType.NavigationBar) {
-                            // AM -->
-                            NavigationPill(
-                                tabs = TABS,
-                                labelFade = TabFadeDuration / 2,
-                            )
-                            // <-- AM
-                        } else {
-                            NavigationSuite(
-                                navigationSuiteType = navigationSuiteType,
-                                colors = NavigationSuiteDefaults.colors(
-                                    navigationRailContainerColor = MaterialTheme.colorScheme
-                                        .surfaceColorAtElevation(3.dp),
-                                ),
-                                verticalArrangement = Arrangement.Center,
-                            ) {
-                                TABS.fastForEach { NavigationSuiteItem(it, navigationSuiteType) }
-                            }
-                        }
-                    },
-                ) {
-                    AnimatedContent(
-                        targetState = tabNavigator.current,
-                        transitionSpec = {
-                            materialFadeThroughIn(
-                                initialScale = 1f,
-                                durationMillis = TabFadeDuration,
-                            ) togetherWith materialFadeThroughOut(durationMillis = TabFadeDuration)
-                        },
-                        label = "tabContent",
-                    ) {
-                        tabNavigator.saveableState(key = "currentTab", it) {
-                            it.Content()
-                        }
-                    }
-                }
-            }
-
-            val goToLibraryTab = { tabNavigator.current = LibraryTab }
-
-            BackHandler(enabled = tabNavigator.current != LibraryTab, onBack = goToLibraryTab)
-
-            LaunchedEffect(Unit) {
-                launch {
-                    librarySearchEvent.receiveAsFlow().collectLatest {
-                        goToLibraryTab()
-                        LibraryTab.search(it)
-                    }
-                }
-                launch {
-                    openTabEvent.receiveAsFlow().collectLatest {
-                        tabNavigator.current = when (it) {
-                            is Tab.Library -> LibraryTab
-                            Tab.Updates -> UpdatesTab
-                            Tab.History -> HistoryTab
-                            is Tab.Browse -> {
-                                if (it.toExtensions) {
-                                    BrowseTab.showExtension()
-                                }
-                                BrowseTab
-                            }
-                            is Tab.More -> MoreTab
-                        }
-
-                        if (it is Tab.Library && it.animeIdToOpen != null) {
-                            navigator.push(AnimeScreen(it.animeIdToOpen))
-                        }
-                        if (it is Tab.More && it.toDownloads) {
-                            navigator.push(DownloadQueueScreen)
-                        }
-                    }
-                }
-            }
+    @Serializable
+    data object Library : TopLevelRoute {
+        @Composable
+        override fun options(isSelected: Boolean): TabOptions {
+            val image = AnimatedImageVector.animatedVectorResource(R.drawable.animated_library)
+            return TabOptions(
+                title = stringResource(MR.strings.label_library),
+                icon = rememberAnimatedVectorPainter(image, isSelected),
+            )
         }
     }
 
-    @Composable
-    private fun NavigationSuiteItem(
-        tab: eu.kanade.presentation.util.Tab,
-        navigationSuiteType: NavigationSuiteType,
+    @Serializable
+    data object Updates : TopLevelRoute {
+        @Composable
+        override fun options(isSelected: Boolean): TabOptions {
+            val image = AnimatedImageVector.animatedVectorResource(R.drawable.animated_updates)
+            return TabOptions(
+                title = stringResource(MR.strings.label_recent_updates),
+                icon = rememberAnimatedVectorPainter(image, isSelected),
+            )
+        }
+    }
+
+    @Serializable
+    data object History : TopLevelRoute {
+        @Composable
+        override fun options(isSelected: Boolean): TabOptions {
+            val image = AnimatedImageVector.animatedVectorResource(R.drawable.animated_history)
+            return TabOptions(
+                title = stringResource(MR.strings.label_recent_manga),
+                icon = rememberAnimatedVectorPainter(image, isSelected),
+            )
+        }
+    }
+
+    @Serializable
+    data object Browse : TopLevelRoute {
+        @Composable
+        override fun options(isSelected: Boolean): TabOptions {
+            val enter = AnimatedImageVector.animatedVectorResource(R.drawable.animated_browse_enter)
+            val exit = AnimatedImageVector.animatedVectorResource(R.drawable.animated_browse_exit)
+            return TabOptions(
+                title = stringResource(MR.strings.browse),
+                icon = rememberAnimatedVectorPainter(enter, exit, isSelected),
+            )
+        }
+    }
+
+    @Serializable
+    data object More : TopLevelRoute {
+        @Composable
+        override fun options(isSelected: Boolean): TabOptions {
+            val enter = AnimatedImageVector.animatedVectorResource(R.drawable.animated_more_enter)
+            val exit = AnimatedImageVector.animatedVectorResource(R.drawable.animated_more_exit)
+            return TabOptions(
+                title = stringResource(MR.strings.label_more),
+                icon = rememberAnimatedVectorPainter(enter, exit, isSelected),
+            )
+        }
+    }
+}
+
+@Composable
+fun HomeScreen() {
+    val tabNavigator = rememberNavigator(TopLevelRoute.Library)
+    val navigator = LocalNavigator.current
+    val resultEventBus = LocalResultEventBus.current
+    val tabletUi = isTabletUi()
+    val navigationSuiteType = if (tabletUi) {
+        NavigationSuiteType.NavigationRail
+    } else {
+        NavigationSuiteType.NavigationBar
+    }
+    val navigationSuiteState = rememberNavigationSuiteScaffoldState()
+    LaunchedEffect(navigationSuiteState, tabletUi) {
+        if (tabletUi) navigationSuiteState.show()
+    }
+
+    ResultEffect<ShowBottomNavEvent> {
+        if (tabletUi || it.visible) {
+            navigationSuiteState.show()
+        } else {
+            navigationSuiteState.hide()
+        }
+    }
+
+    // AM (NAVIGATION_PILL) -->
+    val currentTabIndex by remember {
+        // AM -->
+        derivedStateOf { TABS.indexOfFirst { it::class == tabNavigator.current::class } }
+        // <-- AM
+    }
+
+    var oldIndex by remember { mutableIntStateOf(currentTabIndex) }
+
+    LaunchedEffect(currentTabIndex) {
+        oldIndex = currentTabIndex
+    }
+
+    // AM -->
+    NavigationSuiteScaffoldLayout(
+        // <-- AM
+        navigationSuiteType = navigationSuiteType,
+        state = navigationSuiteState,
+        navigationSuite = {
+            if (navigationSuiteType == NavigationSuiteType.NavigationBar) {
+                // AM -->
+                NavigationPill(
+                    tabs = TABS,
+                    tabNavigator = tabNavigator,
+                    labelFade = TabFadeDuration / 2,
+                )
+                // <-- AM
+            } else {
+                NavigationSuite(
+                    navigationSuiteType = navigationSuiteType,
+                    colors = NavigationSuiteDefaults.colors(
+                        navigationRailContainerColor = MaterialTheme.colorScheme
+                            .surfaceColorAtElevation(3.dp),
+                    ),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    TABS.fastForEach { NavigationSuiteItem(it, tabNavigator, navigationSuiteType) }
+                }
+            }
+        },
     ) {
-        val tabNavigator = LocalTabNavigator.current
-        val navigator = LocalNavigator.currentOrThrow
-        val scope = rememberCoroutineScope()
-        val selected = tabNavigator.current::class == tab::class
-        NavigationSuiteItem(
-            navigationSuiteType = navigationSuiteType,
-            selected = selected,
-            onClick = {
-                if (!selected) {
-                    tabNavigator.current = tab
-                } else {
-                    scope.launch { tab.onReselect(navigator) }
+        val tabStateHolder = rememberSaveableStateHolder()
+        NavigatorDisplay(
+            navigator = tabNavigator,
+            entryDecorators = listOf(
+                remember(tabStateHolder) {
+                    NavEntryDecorator { entry ->
+                        tabStateHolder.SaveableStateProvider(entry.contentKey) { entry.Content() }
+                    }
+                },
+            ),
+            transitionSpec = { spec },
+            popTransitionSpec = { spec },
+            predictivePopTransitionSpec = { spec },
+            entryProvider = entryProvider {
+                entry<TopLevelRoute.Library> {
+                    LibraryTab()
+                }
+
+                entry<TopLevelRoute.Updates> {
+                    UpdatesTab()
+                }
+
+                entry<TopLevelRoute.History> {
+                    HistoryTab()
+                }
+
+                entry<TopLevelRoute.Browse> {
+                    BrowseTab()
+                }
+
+                entry<TopLevelRoute.More> {
+                    MoreTab()
                 }
             },
-            icon = {
-                Icon(
-                    painter = tab.options.icon!!,
-                    contentDescription = tab.options.title,
-                )
-            },
-            label = {
-                Text(
-                    text = tab.options.title,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            badge = tabBadge(tab),
         )
     }
 
-    @Composable
-    private fun tabBadge(tab: eu.kanade.presentation.util.Tab): (@Composable () -> Unit)? {
-        val context = LocalContext.current
-        val count by produceState(initialValue = 0, tab) {
-            val graph = context.appGraph
-            when (tab) {
-                is UpdatesTab -> {
-                    combine(
-                        graph.libraryPreferences.newShowUpdatesCount.changes(),
-                        graph.libraryPreferences.newUpdatesCount.changes(),
-                    ) { show, count ->
-                        if (show) count else 0
-                    }
-                        .collectLatest { value = it }
-                }
-
-                is BrowseTab -> {
-                    graph.sourcePreferences.extensionUpdatesCount.changes()
-                        .collectLatest { value = it }
-                }
-
-                else -> value = 0
+    ResultEffect<TabEvent> {
+        val route = when (it) {
+            is TabEvent.Library -> {
+                if (it.query != null) resultEventBus.sendResult(LibrarySearchEvent(it.query))
+                TopLevelRoute.Library
             }
-        }
-        if (count <= 0) return null
-        return {
-            Badge {
-                val desc = when (tab) {
-                    is UpdatesTab -> pluralStringResource(
-                        MR.plurals.notification_chapters_generic,
-                        count = count,
-                        count,
-                    )
-
-                    is BrowseTab -> pluralStringResource(
-                        MR.plurals.update_check_notification_ext_updates,
-                        count = count,
-                        count,
-                    )
-
-                    else -> null
-                }
-                Text(
-                    text = count.toString(),
-                    modifier = Modifier.semantics {
-                        if (desc != null) contentDescription = desc
-                    },
-                )
+            TabEvent.Updates -> TopLevelRoute.Updates
+            TabEvent.History -> TopLevelRoute.History
+            is TabEvent.Browse -> {
+                if (it.toExtensions) resultEventBus.sendResult(BrowseShowExtensionsEvent)
+                TopLevelRoute.Browse
             }
+            is TabEvent.More -> TopLevelRoute.More
         }
-    }
+        tabNavigator.replaceAll(route)
 
-    suspend fun search(query: String) {
-        librarySearchEvent.send(query)
-    }
-
-    suspend fun openTab(tab: Tab) {
-        openTabEvent.send(tab)
-    }
-
-    suspend fun showBottomNav(show: Boolean) {
-        showBottomNavEvent.send(show)
-    }
-
-    sealed interface Tab {
-        data class Library(val animeIdToOpen: Long? = null) : Tab
-        data object Updates : Tab
-        data object History : Tab
-        data class Browse(val toExtensions: Boolean = false) : Tab
-        data class More(val toDownloads: Boolean) : Tab
+        if (it is TabEvent.Library && it.animeIdToOpen != null) {
+            navigator.push(AnimeRoute(it.animeIdToOpen))
+        }
+        if (it is TabEvent.More && it.toDownloads) {
+            navigator.push(DownloadQueueRoute)
+        }
     }
 }
+
+@Composable
+private fun NavigationSuiteItem(
+    tab: TopLevelRoute,
+    tabNavigator: Navigator,
+    navigationSuiteType: NavigationSuiteType,
+) {
+    val resultEventBus = LocalResultEventBus.current
+    val selected = tabNavigator.current::class == tab::class
+    val options = tab.options(selected)
+
+    NavigationSuiteItem(
+        navigationSuiteType = navigationSuiteType,
+        selected = selected,
+        onClick = {
+            if (!selected) {
+                tabNavigator.replaceAll(tab)
+            } else {
+                resultEventBus.sendResult(
+                    resultKey = tab.reselectEventKey,
+                    result = Unit,
+                )
+            }
+        },
+        icon = {
+            Icon(
+                painter = options.icon,
+                contentDescription = options.title,
+            )
+        },
+        label = {
+            Text(
+                text = options.title,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        badge = tabBadge(tab),
+    )
+}
+
+@Composable
+private fun tabBadge(tab: TopLevelRoute): (@Composable () -> Unit)? {
+    val context = LocalContext.current
+    val count by produceState(initialValue = 0, tab) {
+        val graph = context.appGraph
+        when (tab) {
+            is TopLevelRoute.Updates -> {
+                combine(
+                    graph.libraryPreferences.newShowUpdatesCount.changes(),
+                    graph.libraryPreferences.newUpdatesCount.changes(),
+                ) { show, count ->
+                    if (show) count else 0
+                }
+                    .collectLatest { value = it }
+            }
+
+            is TopLevelRoute.Browse -> {
+                graph.sourcePreferences.extensionUpdatesCount.changes()
+                    .collectLatest { value = it }
+            }
+
+            else -> value = 0
+        }
+    }
+    if (count <= 0) return null
+    return {
+        Badge {
+            val desc = when (tab) {
+                is TopLevelRoute.Updates -> pluralStringResource(
+                    MR.plurals.notification_chapters_generic,
+                    count = count,
+                    count,
+                )
+
+                is TopLevelRoute.Browse -> pluralStringResource(
+                    MR.plurals.update_check_notification_ext_updates,
+                    count = count,
+                    count,
+                )
+
+                else -> null
+            }
+            Text(
+                text = count.toString(),
+                modifier = Modifier.semantics {
+                    if (desc != null) contentDescription = desc
+                },
+            )
+        }
+    }
+}
+
+sealed interface TabEvent {
+    data class Library(val animeIdToOpen: Long? = null, val query: String? = null) : TabEvent
+    data object Updates : TabEvent
+    data object History : TabEvent
+    data class Browse(val toExtensions: Boolean = false) : TabEvent
+    data class More(val toDownloads: Boolean) : TabEvent
+}
+
+@Suppress("ConstPropertyName")
+private const val TabFadeDuration = 200
+
+data class ShowBottomNavEvent(val visible: Boolean)
+
+data class TabOptions(
+    val title: String,
+    val icon: Painter,
+)
+
+private val spec = materialFadeThroughIn(
+    initialScale = 1f,
+    durationMillis = TabFadeDuration,
+) togetherWith materialFadeThroughOut(durationMillis = TabFadeDuration)
+
+internal val TABS: List<TopLevelRoute> = listOf(
+    TopLevelRoute.Library,
+    TopLevelRoute.Updates,
+    TopLevelRoute.History,
+    TopLevelRoute.Browse,
+    TopLevelRoute.More,
+)

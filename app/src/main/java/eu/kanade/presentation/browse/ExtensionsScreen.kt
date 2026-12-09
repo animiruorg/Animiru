@@ -38,8 +38,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.browse.components.BaseBrowseItem
 import eu.kanade.presentation.browse.components.ExtensionIcon
@@ -48,16 +46,17 @@ import eu.kanade.presentation.browse.components.label
 import eu.kanade.presentation.components.AppBarTitle
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.components.WarningBanner
-import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.presentation.util.rememberRequestPackageInstallsPermissionState
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.InstallStep
-import eu.kanade.tachiyomi.ui.browse.extension.ExtensionFilterScreen
 import eu.kanade.tachiyomi.ui.browse.extension.ExtensionUiModel
 import eu.kanade.tachiyomi.ui.browse.extension.ExtensionsViewModel
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.launchRequestPackageInstallsPermission
+import mihon.core.navigation.ExtensionFilterRoute
+import mihon.core.navigation.ExtensionStoresRoute
+import mihon.core.navigation.LocalNavigator
 import mihon.domain.extension.model.ExtensionStore
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Close
@@ -105,7 +104,7 @@ fun ExtensionScreen(
     modifier: Modifier = Modifier,
     // <-- AM (BROWSE)
 ) {
-    val navigator = LocalNavigator.currentOrThrow
+    val navigator = LocalNavigator.current
 
     // AM (BROWSE) -->
     Scaffold(
@@ -116,13 +115,13 @@ fun ExtensionScreen(
                 searchQuery = searchQuery,
                 onChangeSearchQuery = onChangeSearchQuery,
                 actions = {
-                    IconButton(onClick = { navigator.push(ExtensionFilterScreen()) }) {
+                    IconButton(onClick = { navigator.push(ExtensionFilterRoute) }) {
                         Icon(
                             MaterialSymbols.Rounded.Translate,
                             contentDescription = stringResource(MR.strings.action_filter),
                         )
                     }
-                    IconButton(onClick = { navigator.push(ExtensionStoresScreen()) }) {
+                    IconButton(onClick = { navigator.push(ExtensionStoresRoute) }) {
                         Icon(
                             MaterialSymbols.Rounded.MoreVert,
                             contentDescription = stringResource(MR.strings.extensionStores),
@@ -166,7 +165,7 @@ fun ExtensionScreen(
                             EmptyScreenAction(
                                 stringRes = MR.strings.extensionStores,
                                 icon = MaterialSymbols.Rounded.Settings,
-                                onClick = { navigator.push(ExtensionStoresScreen()) },
+                                onClick = { navigator.push(ExtensionStoresRoute) },
                             ),
                         ),
                     )

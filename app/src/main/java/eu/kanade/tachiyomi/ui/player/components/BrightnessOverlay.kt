@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import cafe.adriel.voyager.navigator.currentOrThrow
 import mihon.app.di.appGraph
 import kotlin.math.abs
 
@@ -22,7 +21,7 @@ fun BrightnessOverlay(
     @FloatRange(from = -1.0, to = 1.0) brightness: Float,
     modifier: Modifier = Modifier,
 ) {
-    val activity = LocalActivity.currentOrThrow
+    val activity = LocalActivity.current ?: throw Exception("No activity?")
     val context = LocalContext.current
     val playerPreferences = remember { context.appGraph.playerPreferences }
 

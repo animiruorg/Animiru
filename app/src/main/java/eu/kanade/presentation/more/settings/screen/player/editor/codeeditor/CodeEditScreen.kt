@@ -33,13 +33,11 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.more.settings.screen.player.editor.components.UnsavedChangesDialog
-import eu.kanade.presentation.util.Screen
+import mihon.core.navigation.LocalNavigator
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Save
 import tachiyomi.i18n.MR
@@ -50,77 +48,75 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
 
-class CodeEditScreen(private val filePath: String) : Screen() {
-    @Composable
-    override fun Content() {
-        val navigator = LocalNavigator.currentOrThrow
-        val viewModel = assistedMetroViewModel<CodeEditViewModel, CodeEditViewModel.Factory> {
-            create(filePath = filePath)
+@Composable
+fun CodeEditScreen(filePath: String) {
+    val navigator = LocalNavigator.current
+    val viewModel = assistedMetroViewModel<CodeEditViewModel, CodeEditViewModel.Factory> {
+        create(filePath = filePath)
+    }
+
+    val state by viewModel.state.collectAsState()
+    val dialogShown by viewModel.dialogShown.collectAsState()
+    val hasModified by viewModel.hasModified.collectAsState()
+
+    BackHandler(enabled = hasModified) {
+        viewModel.showDialog(CodeEditDialogs.GoBack)
+    }
+
+    when (dialogShown) {
+        null -> {}
+        CodeEditDialogs.GoBack -> {
+            UnsavedChangesDialog(
+                onDismissRequest = viewModel::dismissDialog,
+                onConfirm = { navigator.pop() },
+            )
         }
+    }
 
-        val state by viewModel.state.collectAsState()
-        val dialogShown by viewModel.dialogShown.collectAsState()
-        val hasModified by viewModel.hasModified.collectAsState()
-
-        BackHandler(enabled = hasModified) {
-            viewModel.showDialog(CodeEditDialogs.GoBack)
-        }
-
-        when (dialogShown) {
-            null -> {}
-            CodeEditDialogs.GoBack -> {
-                UnsavedChangesDialog(
-                    onDismissRequest = viewModel::dismissDialog,
-                    onConfirm = { navigator.pop() },
+    Scaffold(
+        topBar = { scrollBehavior ->
+            AppBar(
+                navigateUp = {
+                    if (hasModified) {
+                        viewModel.showDialog(CodeEditDialogs.GoBack)
+                    } else {
+                        navigator.pop()
+                    }
+                },
+                titleContent = {
+                    Text(text = filePath.substringAfter("/"))
+                },
+                actions = {
+                    AppBarActions(
+                        actions = listOf(
+                            AppBar.Action(
+                                title = stringResource(MR.strings.action_save),
+                                icon = MaterialSymbols.Rounded.Save,
+                                onClick = viewModel::save,
+                                enabled = hasModified,
+                            ),
+                        ),
+                    )
+                },
+                scrollBehavior = scrollBehavior,
+            )
+        },
+    ) { contentPadding ->
+        when (state) {
+            CodeEditScreenState.Loading -> {
+                LoadingScreen()
+            }
+            is CodeEditScreenState.Error -> {
+                EmptyScreen(
+                    message = (state as CodeEditScreenState.Error).throwable.message ?: "Unknown exception",
                 )
             }
-        }
-
-        Scaffold(
-            topBar = { scrollBehavior ->
-                AppBar(
-                    navigateUp = {
-                        if (hasModified) {
-                            viewModel.showDialog(CodeEditDialogs.GoBack)
-                        } else {
-                            navigator.pop()
-                        }
-                    },
-                    titleContent = {
-                        Text(text = filePath.substringAfter("/"))
-                    },
-                    actions = {
-                        AppBarActions(
-                            actions = listOf(
-                                AppBar.Action(
-                                    title = stringResource(MR.strings.action_save),
-                                    icon = MaterialSymbols.Rounded.Save,
-                                    onClick = viewModel::save,
-                                    enabled = hasModified,
-                                ),
-                            ),
-                        )
-                    },
-                    scrollBehavior = scrollBehavior,
+            is CodeEditScreenState.Success -> {
+                CodeEditorContent(
+                    state = state as CodeEditScreenState.Success,
+                    contentPadding = contentPadding,
+                    onEdit = viewModel::onEdit,
                 )
-            },
-        ) { contentPadding ->
-            when (state) {
-                CodeEditScreenState.Loading -> {
-                    LoadingScreen()
-                }
-                is CodeEditScreenState.Error -> {
-                    EmptyScreen(
-                        message = (state as CodeEditScreenState.Error).throwable.message ?: "Unknown exception",
-                    )
-                }
-                is CodeEditScreenState.Success -> {
-                    CodeEditorContent(
-                        state = state as CodeEditScreenState.Success,
-                        contentPadding = contentPadding,
-                        onEdit = viewModel::onEdit,
-                    )
-                }
             }
         }
     }
