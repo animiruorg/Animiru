@@ -103,7 +103,7 @@ class AnimeImageViewModel(
         // <-- AY
         viewModelScope.launch {
             try {
-                saveImageInternal(context, temp = false)
+                val _ = saveImageInternal(context, temp = false)
                 snackbarHostState.showSnackbar(
                     context.stringResource(savedStringResource),
                     withDismissAction = true,

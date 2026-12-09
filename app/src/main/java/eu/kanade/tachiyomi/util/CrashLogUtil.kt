@@ -29,6 +29,7 @@ class CrashLogUtil(
     private val networkPreferences: NetworkPreferences,
 ) {
 
+    @IgnorableReturnValue
     suspend fun dumpLogs(exception: Throwable? = null) = withContext(Dispatchers.IO) {
         try {
             val file = context.createFileInCacheDir("animiru_crash_logs.txt")

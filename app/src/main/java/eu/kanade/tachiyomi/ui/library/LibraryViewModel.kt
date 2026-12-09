@@ -646,7 +646,7 @@ class LibraryViewModel(
         val selection = selectedAnime
         appScope.launch {
             selection.forEach { anime ->
-                setSeenStatus.await(
+                val _ = setSeenStatus.await(
                     anime = anime,
                     seen = seen,
                 )

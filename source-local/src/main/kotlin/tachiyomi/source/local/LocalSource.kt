@@ -26,7 +26,6 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
-import kotlinx.serialization.json.encodeToStream
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.extension
@@ -186,23 +185,6 @@ class LocalSource(
         val asyncEpisodes = if (fetchEpisodes) async { getOldEpisodeList(anime) } else null
         SAnimeEpisodeUpdate(asyncAnime?.await() ?: anime, asyncEpisodes?.await() ?: episodes)
     }
-
-    // AM (CUSTOM_INFORMATION) -->
-    fun updateAnimeInfo(anime: SAnime) {
-        val directory = fileSystem.getAnimeDirectory(anime.url) ?: return
-        val existingFileName = directory.listFiles()?.find {
-            it.extension == "json" && it.nameWithoutExtension == "details"
-        }?.name
-        val file = directory.createFile(existingFileName ?: "info.json") ?: return
-        file.openOutputStream().use {
-            json.encodeToStream(anime.toJson(), it)
-        }
-    }
-
-    private fun SAnime.toJson(): AnimeDetails {
-        return AnimeDetails(title, author, artist, description, genre?.split(", "), status)
-    }
-    // <-- AM (CUSTOM_INFORMATION)
 
     // Anime details related
     private suspend fun getOldAnimeDetails(anime: SAnime): SAnime = withContext(Dispatchers.IO) {

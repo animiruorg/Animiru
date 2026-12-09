@@ -113,6 +113,7 @@ class CoverCache(
      * @param deleteCustomCover whether the custom cover should be deleted.
      * @return number of files that were deleted.
      */
+    @IgnorableReturnValue
     fun deleteFromCache(anime: Anime, deleteCustomCover: Boolean = false): Int {
         var deleted = 0
 
@@ -133,6 +134,7 @@ class CoverCache(
      * @param animeId the anime id.
      * @return whether the cover was deleted.
      */
+    @IgnorableReturnValue
     fun deleteCustomCover(animeId: Long?): Boolean {
         val file = getCustomCoverFile(animeId)
         val deleted = file.exists() && file.delete()

@@ -275,6 +275,7 @@ class EpisodeOptionsDialogViewModel(
         }
     }
 
+    @IgnorableReturnValue
     private suspend fun loadVideo(source: AnimeSource, video: Video, hosterIndex: Int, videoIndex: Int): Boolean {
         val selectedHosterState = (_hosterState.value!!.getOrThrow()[hosterIndex] as? HosterState.Ready) ?: return false
 
@@ -547,7 +548,7 @@ private fun VideoList(
                         clipboardManager.setText(AnnotatedString(currentVideo.videoUrl))
                         scope.launch {
                             if (currentVideo.usesHttpServer()) {
-                                MainActivity.startHttpServerService(context, anime.source)
+                                val _ = MainActivity.startHttpServerService(context, anime.source)
                             }
                             context.toast(copiedString)
                         }

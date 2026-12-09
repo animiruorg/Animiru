@@ -255,7 +255,7 @@ private fun ColumnScope.SeasonDisplayPage(
     displayModeChange: (Long) -> Unit,
 ) {
     SettingsChipRow(MR.strings.action_display_mode) {
-        displayModes.map { (titleRes, mode) ->
+        displayModes.forEach { (titleRes, mode) ->
             FilterChip(
                 selected = displayGridMode == mode,
                 onClick = { displayGridModeChange(mode) },

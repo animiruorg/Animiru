@@ -181,6 +181,7 @@ class UpdateAnimeFromRemote(
     }
     // <-- AM
 
+    @IgnorableReturnValue
     private suspend fun awaitUpdateFromSource(
         localAnime: Anime,
         remoteAnime: SAnime,

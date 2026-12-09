@@ -63,7 +63,7 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
                     } catch (e: ActivityNotFoundException) {
                         // Some devices have the system installer's confirmation screen disabled or removed
                         logcat(LogPriority.WARN, e) { "Nothing can confirm the install" }
-                        activeSession?.let { (_, sessionId) ->
+                        val _ = activeSession?.let { (_, sessionId) ->
                             runCatching { packageInstaller.abandonSession(sessionId) }
                         }
                         continueQueue(InstallStep.Error)
@@ -125,7 +125,7 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
                 }
             } catch (e: Exception) {
                 logcat(LogPriority.INFO, e) { "Failed to install extension ${entry.downloadId} ${entry.uri}" }
-                activeSession?.let { (_, sessionId) ->
+                val _ = activeSession?.let { (_, sessionId) ->
                     // Already abandoned when the entry was cancelled mid-copy
                     runCatching { packageInstaller.abandonSession(sessionId) }
                 }

@@ -10,6 +10,7 @@ class SetAnimeEpisodeFlags(
     private val animeRepository: AnimeRepository,
 ) {
 
+    @IgnorableReturnValue
     suspend fun awaitSetDownloadedFilter(anime: Anime, flag: Long): Boolean {
         return animeRepository.update(
             AnimeUpdate(anime.id) {
@@ -18,6 +19,7 @@ class SetAnimeEpisodeFlags(
         )
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetUnseenFilter(anime: Anime, flag: Long): Boolean {
         return animeRepository.update(
             AnimeUpdate(anime.id) {
@@ -26,6 +28,7 @@ class SetAnimeEpisodeFlags(
         )
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetBookmarkFilter(anime: Anime, flag: Long): Boolean {
         return animeRepository.update(
             AnimeUpdate(anime.id) {
@@ -35,6 +38,7 @@ class SetAnimeEpisodeFlags(
     }
 
     // AY -->
+    @IgnorableReturnValue
     suspend fun awaitSetFillermarkFilter(anime: Anime, flag: Long): Boolean {
         return animeRepository.update(
             AnimeUpdate(anime.id) {
@@ -44,6 +48,7 @@ class SetAnimeEpisodeFlags(
     }
     // <-- AY
 
+    @IgnorableReturnValue
     suspend fun awaitSetDisplayMode(anime: Anime, flag: Long): Boolean {
         return animeRepository.update(
             AnimeUpdate(anime.id) {
@@ -52,6 +57,7 @@ class SetAnimeEpisodeFlags(
         )
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetSortingModeOrFlipOrder(anime: Anime, flag: Long): Boolean {
         val newFlags = anime.episodeFlags.let {
             if (anime.sorting == flag) {
@@ -77,6 +83,7 @@ class SetAnimeEpisodeFlags(
     }
 
     // AY -->
+    @IgnorableReturnValue
     suspend fun awaitShowEpisodePreviews(anime: Anime, flag: Long): Boolean {
         return animeRepository.update(
             AnimeUpdate(anime.id) {
@@ -85,6 +92,7 @@ class SetAnimeEpisodeFlags(
         )
     }
 
+    @IgnorableReturnValue
     suspend fun awaitShowEpisodeSummaries(anime: Anime, flag: Long): Boolean {
         return animeRepository.update(
             AnimeUpdate(anime.id) {
@@ -95,6 +103,7 @@ class SetAnimeEpisodeFlags(
     // <-- AY
 
     // AM -->
+    @IgnorableReturnValue
     suspend fun awaitSetThumbnailSize(anime: Anime, size: Int): Boolean {
         val flag = size.toLong() shl Anime.EPISODE_THUMBNAIL_SIZE_BIT_OFFSET
         return animeRepository.update(
@@ -105,6 +114,7 @@ class SetAnimeEpisodeFlags(
     }
     // <-- AM
 
+    @IgnorableReturnValue
     suspend fun awaitSetAllFlags(
         animeIds: List<Long>,
         unseenFilter: Long,

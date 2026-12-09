@@ -437,14 +437,14 @@ class AnimeViewModel(
     }
         // Composition would otherwise build these on first read, on the main thread, for every new state
         .onEach {
-            it.processedEpisodes
-            it.processedSeasons
-            it.episodeListItems
-            it.isAnySelected
-            it.selectedEpisodes
-            it.hasUnseenItems
-            it.hasSeenItems
-            it.missingItemCount
+            val _ = it.processedEpisodes
+            val _ = it.processedSeasons
+            val _ = it.episodeListItems
+            val _ = it.isAnySelected
+            val _ = it.selectedEpisodes
+            val _ = it.hasUnseenItems
+            val _ = it.hasSeenItems
+            val _ = it.missingItemCount
         }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State.Loading)
@@ -533,7 +533,7 @@ class AnimeViewModel(
                     seasons@ for (s in state.seasons) {
                         refreshTrackers(animeId = s.seasonAnime.id, enhancedOnly = true, skipCompleted = true)
                             .filterIsInstance<RefreshResult.Success>()
-                            .onEach {
+                            .forEach {
                                 if (it.track.lastEpisodeSeen.toLong() != it.track.totalEpisodes) {
                                     break@seasons
                                 }
@@ -550,7 +550,7 @@ class AnimeViewModel(
                 }
             }
             FetchType.Episodes -> {
-                refreshTrackers(enhancedOnly = true)
+                val _ = refreshTrackers(enhancedOnly = true)
             }
         }
 
@@ -957,7 +957,7 @@ class AnimeViewModel(
             // haven't been fetched at all.
             if (s.fetchType === FetchType.Episodes && (s.lastUpdate == null || s.status.toInt() != SAnime.COMPLETED)) {
                 try {
-                    updateAnimeFromRemote.awaitEpisodesUpdate(
+                    val _ = updateAnimeFromRemote.awaitEpisodesUpdate(
                         source = state.source,
                         anime = s,
                         fetchEpisodes = true,
@@ -1172,9 +1172,9 @@ class AnimeViewModel(
         toggleAllSelection(false)
         if (episodes.isEmpty()) return
         viewModelScope.launch {
-            // The read state is written even if the screen closes, the tracking prompt isn't
+            // The seen state is written even if the screen closes, the tracking prompt isn't
             appScope.launch {
-                setSeenStatus.await(
+                val _ = setSeenStatus.await(
                     seen = seen,
                     episodes = episodes.toTypedArray(),
                 )
@@ -1184,7 +1184,7 @@ class AnimeViewModel(
                 return@launch
             }
 
-            refreshTrackers()
+            val _ = refreshTrackers()
 
             val tracks = getTracks.await(animeId)
             val maxEpisodeNumber = episodes.maxOf { it.episodeNumber }

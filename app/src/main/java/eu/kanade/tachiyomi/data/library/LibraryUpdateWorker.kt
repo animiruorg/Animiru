@@ -88,6 +88,7 @@ import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -481,7 +482,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         ensureActive()
 
         updatingAnime.remove(anime)
-        completed.incrementAndFetch()
+        completed += 1
         notifier.showProgressNotification(
             updatingAnime,
             completed.load(),

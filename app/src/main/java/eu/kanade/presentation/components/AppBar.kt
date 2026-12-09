@@ -246,7 +246,7 @@ fun AppBarActions(
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
-    actions.filterIsInstance<AppBar.Action>().map {
+    actions.filterIsInstance<AppBar.Action>().forEach {
         TooltipBox(
             positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
             tooltip = {
@@ -299,7 +299,7 @@ fun AppBarActions(
             // <-- AM
             onDismissRequest = { showMenu = false },
         ) {
-            overflowActions.map {
+            overflowActions.forEach {
                 when (it) {
                     // AM -->
                     AppBar.OverflowAction.Separator -> {

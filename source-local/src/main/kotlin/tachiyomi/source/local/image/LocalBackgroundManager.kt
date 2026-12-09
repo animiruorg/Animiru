@@ -30,6 +30,7 @@ class LocalBackgroundManager(
             .firstOrNull { ImageUtil.isImage(it.name) { it.openInputStream() } }
     }
 
+    @IgnorableReturnValue
     fun update(anime: SAnime, inputStream: InputStream): UniFile? {
         val directory = fileSystem.getAnimeDirectory(anime.url)
         if (directory == null) {

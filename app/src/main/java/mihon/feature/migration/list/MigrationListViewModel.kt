@@ -177,7 +177,11 @@ class MigrationListViewModel(
 
             if (result != null && result.first.thumbnailUrl == null) {
                 try {
-                    updateAnimeFromRemote.awaitEpisodesUpdate(result.first, fetchDetails = true, manualFetch = true)
+                    val _ = updateAnimeFromRemote.awaitEpisodesUpdate(
+                        result.first,
+                        fetchDetails = true,
+                        manualFetch = true,
+                    )
                         .getOrThrow()
                         .anime
                 } catch (e: CancellationException) {
@@ -226,7 +230,7 @@ class MigrationListViewModel(
 
             val localAnime = networkToLocalAnime(searchResult)
             try {
-                updateAnimeFromRemote.awaitEpisodesUpdate(localAnime, fetchEpisodes = true).getOrThrow()
+                val _ = updateAnimeFromRemote.awaitEpisodesUpdate(localAnime, fetchEpisodes = true).getOrThrow()
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e)
             }

@@ -339,7 +339,7 @@ class UpdatesViewModel(
      */
     fun markUpdatesSeen(updates: List<UpdatesItem>, seen: Boolean) {
         appScope.launch {
-            setSeenStatus.await(
+            val _ = setSeenStatus.await(
                 seen = seen,
                 episodes = updates
                     .mapNotNull { getEpisode.await(it.update.episodeId) }
@@ -391,7 +391,7 @@ class UpdatesViewModel(
                 val animeId = updates.first().update.animeId
                 val anime = getAnime.await(animeId) ?: continue
                 // Don't download if source isn't available
-                sourceManager.get(anime.source) ?: continue
+                if (sourceManager.get(anime.source) == null) continue
                 val episodes = updates.mapNotNull { getEpisode.await(it.update.episodeId) }
                 downloadManager.downloadEpisodes(anime, episodes, true, alt)
             }

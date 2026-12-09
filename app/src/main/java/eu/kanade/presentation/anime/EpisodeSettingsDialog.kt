@@ -235,7 +235,7 @@ private fun ColumnScope.SortPage(
         AYMR.strings.sort_by_episode_number to Anime.EPISODE_SORTING_NUMBER,
         MR.strings.sort_by_upload_date to Anime.EPISODE_SORTING_UPLOAD_DATE,
         MR.strings.action_sort_alpha to Anime.EPISODE_SORTING_ALPHABET,
-    ).map { (titleRes, mode) ->
+    ).forEach { (titleRes, mode) ->
         SortItem(
             label = stringResource(titleRes),
             sortDescending = sortDescending.takeIf { sortingMode == mode },
@@ -262,7 +262,7 @@ private fun ColumnScope.DisplayPage(
     listOf(
         MR.strings.show_title to Anime.EPISODE_DISPLAY_NAME,
         AYMR.strings.show_episode_number to Anime.EPISODE_DISPLAY_NUMBER,
-    ).map { (titleRes, mode) ->
+    ).forEach { (titleRes, mode) ->
         RadioItem(
             label = stringResource(titleRes),
             selected = displayMode == mode,

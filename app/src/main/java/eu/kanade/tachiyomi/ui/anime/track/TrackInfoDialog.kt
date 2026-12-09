@@ -280,14 +280,14 @@ class TrackInfoDialogHomeViewModel(
     }
 
     fun registerEnhancedTracking(item: TrackItem) {
-        item.tracker as EnhancedTracker
+        val enhancedTracker = item.tracker as EnhancedTracker
         appScope.launch {
             val anime = getAnime.await(animeId) ?: return@launch
             try {
                 // AM -->
                 val matchResult = when (anime.fetchType) {
-                    FetchType.Episodes -> item.tracker.match(anime) ?: throw Exception()
-                    FetchType.Seasons -> item.tracker.matchSeason(anime) ?: throw Exception()
+                    FetchType.Episodes -> enhancedTracker.match(anime) ?: throw Exception()
+                    FetchType.Seasons -> enhancedTracker.matchSeason(anime) ?: throw Exception()
                 }
                 // <-- AM
                 item.tracker.register(matchResult, anime)

@@ -114,6 +114,7 @@ class BackgroundCache(
      * @param deleteCustomBackground whether the custom background should be deleted.
      * @return number of files that were deleted.
      */
+    @IgnorableReturnValue
     fun deleteFromCache(anime: Anime, deleteCustomBackground: Boolean = false): Int {
         var deleted = 0
 
@@ -134,6 +135,7 @@ class BackgroundCache(
      * @param animeId the anime id.
      * @return whether the background was deleted.
      */
+    @IgnorableReturnValue
     fun deleteCustomBackground(animeId: Long?): Boolean {
         val file = getCustomBackgroundFile(animeId)
         val deleted = file.exists() && file.delete()
