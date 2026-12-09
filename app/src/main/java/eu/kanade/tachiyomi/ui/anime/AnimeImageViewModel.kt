@@ -103,9 +103,10 @@ class AnimeImageViewModel(
         // <-- AY
         viewModelScope.launch {
             try {
-                val _ = saveImageInternal(context, temp = false)
+                val uri = saveImageInternal(context, temp = false)
+                val message = if (uri != null) savedStringResource else errorSavingStringResource
                 snackbarHostState.showSnackbar(
-                    context.stringResource(savedStringResource),
+                    context.stringResource(message),
                     withDismissAction = true,
                 )
             } catch (e: Throwable) {
