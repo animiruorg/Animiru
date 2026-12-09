@@ -4,6 +4,10 @@ package eu.kanade.presentation.more.settings.screen
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -202,35 +206,36 @@ data object SettingsDiscordScreen : SearchableSettings {
         val showButtons by showButtonsPref.collectAsState()
 
         var showCustomMessageDialog by rememberSaveable { mutableStateOf(false) }
-        var tempCustomMessage by rememberSaveable { mutableStateOf(customMessagePref.get()) }
+        val tempCustomMessageState = rememberTextFieldState(customMessagePref.get())
 
         if (showCustomMessageDialog) {
             AlertDialog(
                 onDismissRequest = {
                     showCustomMessageDialog = false
-                    tempCustomMessage = customMessagePref.get()
+                    tempCustomMessageState.setTextAndPlaceCursorAtEnd(
+                        customMessagePref.get(),
+                    )
                 },
                 title = { Text(stringResource(AMMR.strings.pref_discord_custom_message)) },
                 text = {
                     Column {
                         OutlinedTextField(
-                            value = tempCustomMessage,
-                            onValueChange = { tempCustomMessage = it },
+                            state = tempCustomMessageState,
                             label = { Text(stringResource(AMMR.strings.pref_discord_custom_message_label)) },
                             modifier = Modifier.fillMaxWidth(),
                             trailingIcon = {
-                                IconButton(onClick = { tempCustomMessage = "" }) {
+                                IconButton(onClick = { tempCustomMessageState.clearText() }) {
                                     Icon(imageVector = MaterialSymbols.RoundedFilled.Cancel, contentDescription = null)
                                 }
                             },
-                            singleLine = true,
+                            lineLimits = TextFieldLineLimits.SingleLine,
                         )
                     }
                 },
                 confirmButton = {
                     TextButton(
                         onClick = {
-                            customMessagePref.set(tempCustomMessage)
+                            customMessagePref.set(tempCustomMessageState.text.toString())
                             showCustomMessageDialog = false
                         },
                     ) {
@@ -241,7 +246,9 @@ data object SettingsDiscordScreen : SearchableSettings {
                     TextButton(
                         onClick = {
                             showCustomMessageDialog = false
-                            tempCustomMessage = customMessagePref.get()
+                            tempCustomMessageState.setTextAndPlaceCursorAtEnd(
+                                customMessagePref.get(),
+                            )
                         },
                     ) {
                         Text(stringResource(MR.strings.action_cancel))

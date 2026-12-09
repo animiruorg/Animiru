@@ -109,7 +109,6 @@ fun ScanlatorFilterDialog(
                                         modifier = Modifier.padding(start = 24.dp),
                                     )
                                 }
-
                             }
                         }
                     }

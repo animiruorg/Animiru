@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -13,15 +16,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.input.TextFieldValue
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.more.settings.screen.player.editor.codeeditor.githubTheme
 import eu.kanade.presentation.more.settings.screen.player.editor.codeeditor.luaHighlight
@@ -44,44 +45,40 @@ fun CustomButtonButtonDialog(
     buttonNames: List<String>,
     initialState: CustomButton?,
 ) {
-    var title by remember { mutableStateOf(initialState?.name ?: "") }
+    val titleState = rememberTextFieldState(initialState?.name ?: "")
 
     val luaHighlight = remember { luaHighlight(githubTheme) }
-    var content by remember {
-        mutableStateOf(
-            TextFieldValue(
-                annotatedString = luaHighlight.toAnnotatedString(initialState?.content ?: ""),
-                composition = null,
-            ),
-        )
+    val luaHighlightTransformation = remember(luaHighlight) {
+        OutputTransformation {
+            val highlighted = luaHighlight.toAnnotatedString(asCharSequence().toString())
+            highlighted.spanStyles.forEach { range ->
+                addStyle(range.item, range.start, range.end)
+            }
+        }
     }
-    var longPressContent by remember {
-        mutableStateOf(
-            TextFieldValue(
-                annotatedString = luaHighlight.toAnnotatedString(initialState?.longPressContent ?: ""),
-                composition = null,
-            ),
-        )
-    }
-    var startUp by remember {
-        mutableStateOf(
-            TextFieldValue(
-                annotatedString = luaHighlight.toAnnotatedString(initialState?.onStartup ?: ""),
-                composition = null,
-            ),
-        )
-    }
+    val contentState = rememberTextFieldState(initialState?.content ?: "")
+    val longPressContentState = rememberTextFieldState(initialState?.longPressContent ?: "")
+    val startUpState = rememberTextFieldState(initialState?.onStartup ?: "")
 
     val focusRequester = remember { FocusRequester() }
-    val titleAlreadyExists = remember(title) { buttonNames.contains(title) }
+    val titleAlreadyExists by remember {
+        derivedStateOf {
+            buttonNames.contains(titleState.text.toString())
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
             TextButton(
-                enabled = title.isNotEmpty() && content.text.isNotEmpty() && !titleAlreadyExists,
+                enabled = titleState.text.isNotEmpty() && contentState.text.isNotEmpty() && !titleAlreadyExists,
                 onClick = {
-                    onAction(title, content.text, longPressContent.text, startUp.text)
+                    onAction(
+                        titleState.text.toString(),
+                        contentState.text.toString(),
+                        longPressContentState.text.toString(),
+                        startUpState.text.toString(),
+                    )
                     onDismissRequest()
                 },
             ) {
@@ -114,60 +111,56 @@ fun CustomButtonButtonDialog(
                 OutlinedTextField(
                     modifier = Modifier
                         .focusRequester(focusRequester),
-                    value = title,
-                    onValueChange = { title = it },
+                    state = titleState,
                     label = {
                         Text(text = stringResource(AYMR.strings.pref_player_custom_button_title))
                     },
                     supportingText = {
-                        val msgRes = if (title.isNotEmpty() && titleAlreadyExists) {
+                        val msgRes = if (titleState.text.isNotEmpty() && titleAlreadyExists) {
                             AYMR.strings.pref_player_custom_button_error_exists
                         } else {
                             MR.strings.information_required_plain
                         }
                         Text(text = stringResource(msgRes))
                     },
-                    isError = title.isNotEmpty() && titleAlreadyExists,
-                    singleLine = true,
+                    isError = titleState.text.isNotEmpty() && titleAlreadyExists,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                 )
 
                 OutlinedTextField(
-                    value = content,
-                    onValueChange = { content = it.copy(luaHighlight.toAnnotatedString(it.text)) },
+                    state = contentState,
+                    outputTransformation = luaHighlightTransformation,
                     label = {
                         Text(text = stringResource(AYMR.strings.pref_player_custom_button_content))
                     },
                     supportingText = {
                         Text(text = stringResource(MR.strings.information_required_plain))
                     },
-                    minLines = 3,
-                    maxLines = 5,
+                    lineLimits = TextFieldLineLimits.MultiLine(3, 5),
                 )
 
                 OutlinedTextField(
-                    value = longPressContent,
-                    onValueChange = { longPressContent = it.copy(luaHighlight.toAnnotatedString(it.text)) },
+                    state = longPressContentState,
+                    outputTransformation = luaHighlightTransformation,
                     label = {
                         Text(text = stringResource(AYMR.strings.pref_player_custom_button_content_long))
                     },
                     supportingText = {
                         Text(text = stringResource(AYMR.strings.pref_player_custom_button_optional))
                     },
-                    minLines = 3,
-                    maxLines = 5,
+                    lineLimits = TextFieldLineLimits.MultiLine(3, 5),
                 )
 
                 OutlinedTextField(
-                    value = startUp,
-                    onValueChange = { startUp = it.copy(luaHighlight.toAnnotatedString(it.text)) },
+                    state = startUpState,
+                    outputTransformation = luaHighlightTransformation,
                     label = {
                         Text(text = stringResource(AYMR.strings.pref_player_custom_button_startup))
                     },
                     supportingText = {
                         Text(text = stringResource(AYMR.strings.pref_player_custom_button_optional))
                     },
-                    minLines = 2,
-                    maxLines = 4,
+                    lineLimits = TextFieldLineLimits.MultiLine(2, 4),
                 )
             }
         },

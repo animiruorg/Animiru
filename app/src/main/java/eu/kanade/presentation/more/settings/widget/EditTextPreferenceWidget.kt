@@ -3,6 +3,9 @@ package eu.kanade.presentation.more.settings.widget
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,9 +64,8 @@ fun EditTextPreferenceWidget(
     if (isDialogShown) {
         val scope = rememberCoroutineScope()
         val onDismissRequest = { isDialogShown = false }
-        var textFieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-            mutableStateOf(TextFieldValue(value))
-        }
+        val textFieldState = rememberTextFieldState(value)
+        val text = textFieldState.text.toString()
         AlertDialog(
             onDismissRequest = onDismissRequest,
             title = {
@@ -78,28 +80,27 @@ fun EditTextPreferenceWidget(
             },
             text = {
                 OutlinedTextField(
-                    value = textFieldValue,
-                    onValueChange = { textFieldValue = it },
+                    state = textFieldState,
                     trailingIcon = {
                         // AY -->
-                        if ((textFieldValue.text.isBlank() && !canBeBlank) || !validate(textFieldValue.text)) {
+                        if ((text.isBlank() && !canBeBlank) || !validate(text)) {
                             // <-- AY
                             Icon(imageVector = MaterialSymbols.RoundedFilled.Error, contentDescription = null)
                         } else {
-                            IconButton(onClick = { textFieldValue = TextFieldValue("") }) {
+                            IconButton(onClick = { textFieldState.clearText() }) {
                                 Icon(imageVector = MaterialSymbols.RoundedFilled.Cancel, contentDescription = null)
                             }
                         }
                     },
                     // AY -->
                     supportingText = {
-                        if (!validate(textFieldValue.text) && errorMessage != null) {
-                            Text(errorMessage(textFieldValue.text))
+                        if (!validate(text) && errorMessage != null) {
+                            Text(errorMessage(text))
                         }
                     },
                     keyboardOptions = keyboardOptions,
-                    isError = (textFieldValue.text.isBlank() && !canBeBlank) || !validate(textFieldValue.text),
-                    singleLine = singleLine,
+                    isError = (text.isBlank() && !canBeBlank) || !validate(text),
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     // <-- AY
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -110,13 +111,13 @@ fun EditTextPreferenceWidget(
             confirmButton = {
                 TextButton(
                     // AY -->
-                    enabled = textFieldValue.text != value &&
-                        (textFieldValue.text.isNotBlank() || canBeBlank) &&
-                        validate(textFieldValue.text),
+                    enabled = text != value &&
+                        (text.isNotBlank() || canBeBlank) &&
+                        validate(text),
                     // <-- AY
                     onClick = {
                         scope.launch {
-                            if (onConfirm(textFieldValue.text)) {
+                            if (onConfirm(text)) {
                                 onDismissRequest()
                             }
                         }

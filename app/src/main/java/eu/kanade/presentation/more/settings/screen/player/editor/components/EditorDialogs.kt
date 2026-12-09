@@ -1,11 +1,14 @@
 package eu.kanade.presentation.more.settings.screen.player.editor.components
 
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,20 +34,17 @@ fun FileCreateDialog(
     onConfirm: (String) -> Unit,
 ) {
     val initialTextValue = initialName ?: "file.$fileExtension"
-    var fileName by remember {
-        mutableStateOf(
-            TextFieldValue(
-                text = initialTextValue,
-                selection = TextRange(
-                    0,
-                    initialTextValue.indexOfLast { it == '.' }.takeUnless { it == -1 } ?: initialTextValue.length,
-                ),
-            ),
-        )
+    val fileNameState = rememberTextFieldState(
+        initialText = initialTextValue,
+        initialSelection = TextRange(
+            0,
+            initialTextValue.indexOfLast { it == '.' }.takeUnless { it == -1 } ?: initialTextValue.length,
+        ),
+    )
+    val resultState = remember(initialName) {
+        derivedStateOf { isValid(fileNameState.text.toString(), initialName) }
     }
-    val result = remember(fileName.text) {
-        isValid(fileName.text, initialName)
-    }
+    val result = resultState.value
 
     val focusRequester = remember { FocusRequester() }
 
@@ -54,7 +54,7 @@ fun FileCreateDialog(
             TextButton(
                 enabled = result is FileCreationResult.Success,
                 onClick = {
-                    onConfirm(fileName.text)
+                    onConfirm(fileNameState.text.toString())
                     onDismissRequest()
                 },
             ) {
@@ -82,8 +82,7 @@ fun FileCreateDialog(
         text = {
             OutlinedTextField(
                 modifier = Modifier.focusRequester(focusRequester),
-                value = fileName,
-                onValueChange = { fileName = it },
+                state = fileNameState,
                 label = { Text(text = stringResource(AYMR.strings.editor_filename)) },
                 supportingText = {
                     when (result) {
@@ -94,7 +93,7 @@ fun FileCreateDialog(
                     }
                 },
                 isError = result is FileCreationResult.Failure,
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
             )
         },
     )
