@@ -1,3 +1,1 @@
-UPDATE episode
-SET remote_scanlator = ''
-WHERE remote_scanlator IS NULL OR trim(remote_scanlator) = '';
+ALTER TABLE extension_store ADD COLUMN icon_url TEXT;
