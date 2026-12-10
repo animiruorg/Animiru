@@ -70,10 +70,13 @@ import eu.kanade.tachiyomi.data.connection.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connection.discord.PlayerData
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.isNsfw
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
+import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.player.components.MAX_BRIGHTNESS
 import eu.kanade.tachiyomi.util.system.powerManager
+import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.Dispatchers
@@ -84,6 +87,7 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
+import tachiyomi.core.common.Constants
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
@@ -105,6 +109,8 @@ class PlayerActivity : BaseActivity() {
     @Inject private lateinit var gesturePreferences: GesturePreferences
 
     @Inject private lateinit var playerPreferences: PlayerPreferences
+
+    @Inject private lateinit var extensionManager: ExtensionManager
 
     // AM (DISCORD_RPC) -->
     @Inject private lateinit var connectionPreferences: ConnectionPreferences
@@ -276,7 +282,7 @@ class PlayerActivity : BaseActivity() {
                         ) {
                             enterPictureInPictureMode(createPipParams())
                         } else {
-                            finish()
+                            navigateUp()
                         }
                     },
                     modifier = Modifier
@@ -297,6 +303,27 @@ class PlayerActivity : BaseActivity() {
         }
 
         onNewIntent(this.intent)
+    }
+
+    private fun navigateUp() {
+        if (isTaskRoot) {
+            openAnimeScreen()
+            finish()
+        } else {
+            onBackPressedDispatcher.onBackPressed()
+        }
+    }
+
+    private fun openAnimeScreen() {
+        viewModel.stateData.value.currentAnime?.id?.let { id ->
+            startActivity(
+                Intent(this, MainActivity::class.java).apply {
+                    action = Constants.SHORTCUT_ANIME
+                    putExtra(Constants.ANIME_EXTRA, id)
+                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                },
+            )
+        }
     }
 
     override fun onDestroy() {
@@ -674,7 +701,7 @@ class PlayerActivity : BaseActivity() {
             context = applicationContext,
             message = stringResource(AYMR.strings.share_screenshot_info, anime.title, episode.name, seconds),
         )
-        startActivity(intent)
+        startActivityOrToast(intent)
     }
 
     /**
@@ -750,7 +777,8 @@ class PlayerActivity : BaseActivity() {
                     DiscordRPCService.setPlayerActivity(
                         context = this@PlayerActivity,
                         PlayerData(
-                            incognitoMode = stateData.currentSource?.isNsfw() == true || stateData.incognitoMode,
+                            incognitoMode =
+                            stateData.currentSource?.isNsfw(extensionManager) == true || stateData.incognitoMode,
                             paused = paused,
                             animeId = anime.id,
                             animeTitle = anime.ogTitle,

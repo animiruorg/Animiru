@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -31,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,11 +69,11 @@ fun EditAnimeDialog(
         status: Long?,
     ) -> Unit,
 ) {
-    var title by remember { mutableStateOf(anime.title) }
-    var artist by remember { mutableStateOf(anime.artist.orEmpty()) }
-    var author by remember { mutableStateOf(anime.author.orEmpty()) }
-    var description by remember { mutableStateOf(anime.description.orEmpty()) }
-    val genre = remember { anime.genre.orEmpty().toMutableStateList() }
+    val titleState = rememberTextFieldState(anime.title)
+    val artistState = rememberTextFieldState(anime.artist.orEmpty())
+    val authorState = rememberTextFieldState(anime.author.orEmpty())
+    val descriptionState = rememberTextFieldState(anime.description.orEmpty())
+    var genre = remember { anime.genre.orEmpty().toMutableStateList() }
     var status by remember { mutableLongStateOf(anime.status) }
 
     // Dropdown for publishing status
@@ -103,21 +106,18 @@ fun EditAnimeDialog(
         )
     }
     // Text field for adding genres when pressing enter
-    var newGenre by remember { mutableStateOf("") }
-    val keyboardController = LocalSoftwareKeyboardController.current
-
     var showAddGenre by remember { mutableStateOf(false) }
-    var addGenreText by remember { mutableStateOf("") }
+    val addGenreTextState = rememberTextFieldState()
     if (showAddGenre) {
         AlertDialog(
             onDismissRequest = {
-                addGenreText = ""
+                addGenreTextState.clearText()
                 showAddGenre = false
             },
             title = { Text(text = stringResource(AMMR.strings.custom_info_add_genre)) },
             dismissButton = {
                 TextButton(onClick = {
-                    addGenreText = ""
+                    addGenreTextState.clearText()
                     showAddGenre = false
                 }) {
                     Text(stringResource(MR.strings.action_cancel))
@@ -125,8 +125,8 @@ fun EditAnimeDialog(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    genre.add(addGenreText)
-                    addGenreText = ""
+                    genre.add(addGenreTextState.text.toString())
+                    addGenreTextState.clearText()
                     showAddGenre = false
                 }) {
                     Text(text = stringResource(MR.strings.action_ok))
@@ -134,12 +134,9 @@ fun EditAnimeDialog(
             },
             text = {
                 OutlinedTextField(
-                    value = addGenreText,
-                    onValueChange = {
-                        addGenreText = it
-                    },
+                    state = addGenreTextState,
                     modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     keyboardOptions = KeyboardOptions.Default.copy(
                         imeAction = ImeAction.Done,
                     ),
@@ -153,7 +150,14 @@ fun EditAnimeDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    onPositiveClick(title, author, artist, description, genre, status)
+                    onPositiveClick(
+                        titleState.text.toString(),
+                        authorState.text.toString(),
+                        artistState.text.toString(),
+                        descriptionState.text.toString(),
+                        genre,
+                        status,
+                    )
                     onDismissRequest()
                 },
             ) {
@@ -216,38 +220,26 @@ fun EditAnimeDialog(
                 }
 
                 ClearableTextField(
-                    value = title,
-                    onValueChange = {
-                        title = it
-                    },
+                    state = titleState,
                     hint = stringResource(AMMR.strings.title_hint, anime.ogTitle),
                     modifier = Modifier.fillMaxWidth(),
                 )
 
                 ClearableTextField(
-                    value = author,
-                    onValueChange = {
-                        author = it
-                    },
+                    state = authorState,
                     hint = stringResource(AMMR.strings.author_hint, anime.ogAuthor.orEmpty()),
                     modifier = Modifier.fillMaxWidth(),
                 )
 
                 ClearableTextField(
-                    value = artist,
-                    onValueChange = {
-                        artist = it
-                    },
+                    state = artistState,
                     hint = stringResource(AMMR.strings.artist_hint, anime.ogArtist.orEmpty()),
                     modifier = Modifier.fillMaxWidth(),
                 )
 
                 ClearableTextField(
-                    value = description,
-                    onValueChange = {
-                        description = it
-                    },
-                    singleLine = false,
+                    state = descriptionState,
+                    lineLimits = TextFieldLineLimits.Default,
                     hint = stringResource(AMMR.strings.description_hint, anime.description.orEmpty()),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -297,15 +289,13 @@ fun EditAnimeDialog(
 
 @Composable
 private fun ClearableTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
+    state: TextFieldState,
     hint: String,
     modifier: Modifier = Modifier,
-    singleLine: Boolean = true,
+    lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
 ) {
     OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
+        state = state,
         placeholder = {
             Text(
                 text = hint,
@@ -313,11 +303,11 @@ private fun ClearableTextField(
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        singleLine = singleLine,
+        lineLimits = lineLimits,
         trailingIcon = {
-            if (value.isNotEmpty()) {
+            if (state.text.isNotEmpty()) {
                 IconButton(
-                    onClick = { onValueChange("") },
+                    onClick = { state.clearText() },
                 ) {
                     Icon(
                         MaterialSymbols.Rounded.Close,
@@ -329,5 +319,4 @@ private fun ClearableTextField(
         modifier = modifier,
     )
 }
-
 // <-- AM (CUSTOM_INFORMATION)

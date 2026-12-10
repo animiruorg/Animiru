@@ -4,6 +4,10 @@ package eu.kanade.presentation.more.settings.screen
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,15 +25,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.util.fastMap
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.domain.connection.service.ConnectionPreferences
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.widget.TriStateListDialog
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
+import mihon.core.navigation.LocalNavigator
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
 import mihon.icons.materialsymbols.roundedfilled.Cancel
@@ -39,7 +43,8 @@ import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 
-object SettingsDiscordScreen : SearchableSettings {
+@Serializable
+data object SettingsDiscordScreen : SearchableSettings {
 
     @ReadOnlyComposable
     @Composable
@@ -59,7 +64,7 @@ object SettingsDiscordScreen : SearchableSettings {
     @Composable
     override fun getPreferences(): List<Preference> {
         val context = LocalContext.current
-        val navigator = LocalNavigator.currentOrThrow
+        val navigator = LocalNavigator.current
         val connectionPreferences = remember { context.appGraph.connectionPreferences }
         val connectionManager = remember { context.appGraph.connectionManager }
         val enableDRPCPref = connectionPreferences.enableDiscordRPC
@@ -201,35 +206,36 @@ object SettingsDiscordScreen : SearchableSettings {
         val showButtons by showButtonsPref.collectAsState()
 
         var showCustomMessageDialog by rememberSaveable { mutableStateOf(false) }
-        var tempCustomMessage by rememberSaveable { mutableStateOf(customMessagePref.get()) }
+        val tempCustomMessageState = rememberTextFieldState(customMessagePref.get())
 
         if (showCustomMessageDialog) {
             AlertDialog(
                 onDismissRequest = {
                     showCustomMessageDialog = false
-                    tempCustomMessage = customMessagePref.get()
+                    tempCustomMessageState.setTextAndPlaceCursorAtEnd(
+                        customMessagePref.get(),
+                    )
                 },
                 title = { Text(stringResource(AMMR.strings.pref_discord_custom_message)) },
                 text = {
                     Column {
                         OutlinedTextField(
-                            value = tempCustomMessage,
-                            onValueChange = { tempCustomMessage = it },
+                            state = tempCustomMessageState,
                             label = { Text(stringResource(AMMR.strings.pref_discord_custom_message_label)) },
                             modifier = Modifier.fillMaxWidth(),
                             trailingIcon = {
-                                IconButton(onClick = { tempCustomMessage = "" }) {
+                                IconButton(onClick = { tempCustomMessageState.clearText() }) {
                                     Icon(imageVector = MaterialSymbols.RoundedFilled.Cancel, contentDescription = null)
                                 }
                             },
-                            singleLine = true,
+                            lineLimits = TextFieldLineLimits.SingleLine,
                         )
                     }
                 },
                 confirmButton = {
                     TextButton(
                         onClick = {
-                            customMessagePref.set(tempCustomMessage)
+                            customMessagePref.set(tempCustomMessageState.text.toString())
                             showCustomMessageDialog = false
                         },
                     ) {
@@ -240,7 +246,9 @@ object SettingsDiscordScreen : SearchableSettings {
                     TextButton(
                         onClick = {
                             showCustomMessageDialog = false
-                            tempCustomMessage = customMessagePref.get()
+                            tempCustomMessageState.setTextAndPlaceCursorAtEnd(
+                                customMessagePref.get(),
+                            )
                         },
                     ) {
                         Text(stringResource(MR.strings.action_cancel))

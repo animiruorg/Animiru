@@ -33,8 +33,8 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 class MyAnimeListApi(
     private val trackerId: Long,
     private val client: OkHttpClient,
-    private val json: Json,
     interceptor: MyAnimeListInterceptor,
+    private val json: Json,
 ) {
 
     private val authClient = client.newBuilder().addInterceptor(interceptor).build()
@@ -227,7 +227,7 @@ class MyAnimeListApi(
             summary = searchItem.synopsis
             total_episodes = searchItem.numEpisodes
             score = searchItem.mean
-            cover_url = searchItem.covers?.large.orEmpty()
+            cover_url = (searchItem.covers?.large ?: searchItem.covers?.medium).orEmpty()
             tracking_url = "https://myanimelist.net/anime/$remote_id"
             publishing_status = searchItem.status.replace("_", " ")
             publishing_type = searchItem.mediaType.replace("_", " ")

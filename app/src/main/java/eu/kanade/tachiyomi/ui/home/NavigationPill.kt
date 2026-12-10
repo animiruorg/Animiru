@@ -41,7 +41,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,16 +58,10 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
-import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
-import eu.kanade.presentation.util.Tab
-import eu.kanade.tachiyomi.ui.browse.BrowseTab
-import eu.kanade.tachiyomi.ui.library.LibraryTab
-import eu.kanade.tachiyomi.ui.updates.UpdatesTab
+import androidx.navigation3.runtime.result.LocalResultEventBus
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
+import mihon.core.navigation.Navigator
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.animiru.AMMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -77,11 +70,11 @@ private fun getOffsetX(numOfTabs: Int): Float = (0.5f * numOfTabs) - 0.5f
 
 @Composable
 fun NavigationPill(
-    tabs: List<Tab>,
+    tabs: List<TopLevelRoute>,
+    tabNavigator: Navigator,
     labelFade: Int,
     modifier: Modifier = Modifier,
 ) {
-    val tabNavigator = LocalTabNavigator.current
     val configuration = LocalConfiguration.current
 
     val pillItemWidth = (configuration.screenWidthDp / tabs.size).dp
@@ -96,7 +89,7 @@ fun NavigationPill(
     val updateTab: (Int) -> Unit = { index ->
         val tab = indexedTabs.getOrNull(index)?.second ?: tabs[0]
         if (tab != tabNavigator.current) {
-            tabNavigator.current = tab
+            tabNavigator.replaceAll(tab)
         }
     }
 
@@ -106,7 +99,7 @@ fun NavigationPill(
     )
 
     BackHandler(
-        enabled = tabNavigator.current != LibraryTab,
+        enabled = tabNavigator.current != TopLevelRoute.Library,
         onBack = { updateTab(0) },
     )
 
@@ -175,7 +168,7 @@ fun NavigationPill(
                     .semantics { testTagsAsResourceId = true },
             ) {
                 tabs.fastForEach {
-                    NavigationPillItem(it, updateTab, pillItemWidth, pillItemHeight)
+                    NavigationPillItem(it, tabNavigator, updateTab, pillItemWidth, pillItemHeight)
                 }
             }
         }
@@ -184,29 +177,35 @@ fun NavigationPill(
 
 @Composable
 private fun NavigationPillItem(
-    tab: Tab,
+    tab: TopLevelRoute,
+    tabNavigator: Navigator,
     updateTab: (Int) -> Unit,
     pillItemWidth: Dp,
     pillItemHeight: Dp,
 ) {
-    val tabNavigator = LocalTabNavigator.current
-    val navigator = LocalNavigator.currentOrThrow
+    val resultBus = LocalResultEventBus.current
 
-    val scope = rememberCoroutineScope()
     val selected = tabNavigator.current::class == tab::class
-    val tabIndex = tab.options.index.toInt()
+    val options = tab.options(selected)
+    val tabIndex = TABS.indexOf(tab)
     val onClick: () -> Unit = {
         if (!selected) {
             updateTab(tabIndex)
         } else {
-            scope.launch { tab.onReselect(navigator) }
+            resultBus.sendResult(
+                resultKey = tab.reselectEventKey,
+                result = Unit,
+            )
         }
     }
 
     // AM (TAB_HOLD) -->
     val onLongClick: () -> Unit = {
         if (selected) {
-            scope.launch { tab.onReselectHold(navigator) }
+            resultBus.sendResult(
+                resultKey = tab.reselectHoldEventKey,
+                result = Unit,
+            )
         }
     }
     // <-- AM (TAB_HOLD)
@@ -230,15 +229,15 @@ private fun NavigationPillItem(
                 .semantics {
                     this.selected = selected
                 }
-                .testTag("tab_${tab.options.title}"),
+                .testTag("tab_${options.title}"),
             // <-- AM (TAB_HOLD)
             contentAlignment = Alignment.Center,
         ) {
-            NavigationIconItem(tab)
+            NavigationIconItem(tab, options)
         }
 
         Text(
-            text = tab.options.title,
+            text = options.title,
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.padding(bottom = 4.dp, top = 2.dp),
         )
@@ -246,12 +245,12 @@ private fun NavigationPillItem(
 }
 
 @Composable
-private fun NavigationIconItem(tab: Tab) {
+private fun NavigationIconItem(tab: TopLevelRoute, options: TabOptions) {
     val context = LocalContext.current
     BadgedBox(
         badge = {
-            when {
-                UpdatesTab::class.isInstance(tab) -> {
+            when (tab) {
+                is TopLevelRoute.Updates -> {
                     val count by produceState(initialValue = 0) {
                         val pref = context.appGraph.libraryPreferences
                         pref.newUpdatesCount.changes()
@@ -271,7 +270,7 @@ private fun NavigationIconItem(tab: Tab) {
                         }
                     }
                 }
-                BrowseTab::class.isInstance(tab) -> {
+                is TopLevelRoute.Browse -> {
                     val count by produceState(initialValue = 0) {
                         val pref = context.appGraph.sourcePreferences
                         pref.extensionUpdatesCount.changes().collectLatest { value = it }
@@ -290,12 +289,13 @@ private fun NavigationIconItem(tab: Tab) {
                         }
                     }
                 }
+                else -> {}
             }
         },
     ) {
         Icon(
-            painter = tab.options.icon!!,
-            contentDescription = tab.options.title,
+            painter = options.icon,
+            contentDescription = options.title,
             tint = LocalContentColor.current,
             modifier = Modifier.size(28.dp),
         )

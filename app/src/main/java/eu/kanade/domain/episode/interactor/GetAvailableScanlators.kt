@@ -10,17 +10,12 @@ class GetAvailableScanlators(
     private val repository: EpisodeRepository,
 ) {
 
-    private fun List<String>.cleanupAvailableScanlators(): Set<String> {
-        return mapNotNull { it.ifBlank { null } }.toSet()
-    }
-
     suspend fun await(animeId: Long): Set<String> {
-        return repository.getScanlatorsByAnimeId(animeId)
-            .cleanupAvailableScanlators()
+        return repository.getScanlatorsByAnimeId(animeId).toSet()
     }
 
     fun subscribe(animeId: Long): Flow<Set<String>> {
         return repository.getScanlatorsByAnimeIdAsFlow(animeId)
-            .map { it.cleanupAvailableScanlators() }
+            .map { it.toSet() }
     }
 }

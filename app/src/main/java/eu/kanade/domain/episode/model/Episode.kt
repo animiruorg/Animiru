@@ -32,7 +32,7 @@ fun Episode.copyFromSEpisode(sEpisode: SEpisode): Episode {
         // AY -->
         fillermark = sEpisode.fillermark,
         // <-- AY
-        scanlator = sEpisode.scanlator?.ifBlank { null }?.trim(),
+        scanlator = sEpisode.scanlator?.trim().orEmpty(),
         // AY -->
         summary = sEpisode.summary?.ifBlank { null },
         previewUrl = sEpisode.preview_url?.ifBlank { null },

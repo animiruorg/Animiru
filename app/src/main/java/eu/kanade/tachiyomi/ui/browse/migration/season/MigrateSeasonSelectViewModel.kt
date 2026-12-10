@@ -50,7 +50,7 @@ import tachiyomi.domain.source.service.SourceManager
 @AssistedInject
 class MigrateSeasonSelectViewModel(
     @Assisted private val animeId: Long,
-    @Assisted private val sourceId: Long,
+    @Assisted private val oldAnimeId: Long,
     sourceManager: SourceManager,
     sourcePreferences: SourcePreferences,
     private val libraryPreferences: LibraryPreferences,
@@ -66,17 +66,20 @@ class MigrateSeasonSelectViewModel(
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(AppScope::class)
     interface Factory : ManualViewModelAssistedFactory {
-        fun create(animeId: Long, sourceId: Long): MigrateSeasonSelectViewModel
+        fun create(animeId: Long, oldAnimeId: Long): MigrateSeasonSelectViewModel
     }
 
     var displayMode by sourcePreferences.sourceDisplayMode.asState(viewModelScope)
-    private val source: AnimeSource? get() = state.value.source
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            val source = sourceManager.getOrStub(sourceId)
-            state.update {
-                it.copy(source = source)
+            val anime = getAnime.await(animeId)
+            val oldAnime = getAnime.await(oldAnimeId)
+            if (anime != null) {
+                val source = sourceManager.getOrStub(anime.source)
+                state.update {
+                    it.copy(source = source, anime = anime, oldAnime = oldAnime)
+                }
             }
         }
     }
@@ -102,7 +105,7 @@ class MigrateSeasonSelectViewModel(
 
                         updateAnimeFromRemote.awaitSeasonsUpdate(
                             anime = anime,
-                            fetchSeasons = true,
+                            updateSeasons = true,
                         )
                             .getOrThrow()
                             .newSeasons
@@ -111,7 +114,7 @@ class MigrateSeasonSelectViewModel(
                 },
             ).flow.map { pagingData ->
                 pagingData.map {
-                    networkToLocalAnime.invoke(it.toDomainAnime(sourceId))
+                    networkToLocalAnime.invoke(it.toDomainAnime(anime!!.source))
                         .let { localAnime -> getAnime.subscribe(localAnime.url, localAnime.source) }
                         .filterNotNull()
                         .stateIn(viewModelScope)
@@ -155,6 +158,8 @@ class MigrateSeasonSelectViewModel(
 
     @Immutable
     data class State(
+        val anime: Anime? = null,
+        val oldAnime: Anime? = null,
         val dialog: Dialog? = null,
         val source: AnimeSource? = null,
     )

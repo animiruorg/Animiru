@@ -28,5 +28,6 @@ data class MALStudioNode(
 
 @Serializable
 data class MALAnimeCovers(
-    val large: String = "",
+    val large: String? = null,
+    val medium: String? = null,
 )

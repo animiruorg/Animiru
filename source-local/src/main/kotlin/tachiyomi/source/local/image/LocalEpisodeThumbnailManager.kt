@@ -31,6 +31,7 @@ class LocalEpisodeThumbnailManager(
             .firstOrNull { ImageUtil.isImage(it.name) { it.openInputStream() } }
     }
 
+    @IgnorableReturnValue
     fun update(anime: SAnime, episode: SEpisode, inputStream: InputStream): UniFile? {
         val directory = fileSystem.getAnimeDirectory(anime.url)
         if (directory == null) {

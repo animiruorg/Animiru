@@ -40,7 +40,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import cafe.adriel.voyager.core.screen.Screen
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -49,6 +48,7 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.Hoster
@@ -72,6 +72,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
+import mihon.core.navigation.LocalNavigator
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
 import mihon.icons.materialsymbols.rounded.ChevronRight
@@ -93,28 +94,31 @@ import tachiyomi.presentation.core.screens.LoadingScreen
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.cancellation.CancellationException
 
-class EpisodeOptionsDialogScreen(
-    private val useExternalDownloader: Boolean,
-    private val episodeTitle: String,
-    private val episodeId: Long,
-    private val animeId: Long,
-    private val sourceId: Long,
-) : Screen {
+@Composable
+fun EpisodeOptionsDialogScreen(
+    useExternalDownloader: Boolean,
+    episodeTitle: String,
+    episodeId: Long,
+    animeId: Long,
+    sourceId: Long,
+    onDismissRequest: () -> Unit,
+) {
+    val navigator = LocalNavigator.current
+    val vm = assistedMetroViewModel<EpisodeOptionsDialogViewModel, EpisodeOptionsDialogViewModel.Factory> {
+        create(episodeId = episodeId, animeId = animeId, sourceId = sourceId)
+    }
 
-    @Composable
-    override fun Content() {
-        val vm = assistedMetroViewModel<EpisodeOptionsDialogViewModel, EpisodeOptionsDialogViewModel.Factory> {
-            create(episodeId = episodeId, animeId = animeId, sourceId = sourceId)
-        }
+    val episode by vm.episode.collectAsState()
+    val anime by vm.anime.collectAsState()
+    val hosterState by vm.hosterState.collectAsState()
+    val hosterExpandedList by vm.hosterExpandedList.collectAsState()
+    val selectedHosterVideoIndex by vm.selectedHosterVideoIndex.collectAsState()
+    val currentVideo by vm.currentVideo.collectAsState()
+    val showAllQualities by vm.showAllQualities.collectAsState()
 
-        val episode by vm.episode.collectAsState()
-        val anime by vm.anime.collectAsState()
-        val hosterState by vm.hosterState.collectAsState()
-        val hosterExpandedList by vm.hosterExpandedList.collectAsState()
-        val selectedHosterVideoIndex by vm.selectedHosterVideoIndex.collectAsState()
-        val currentVideo by vm.currentVideo.collectAsState()
-        val showAllQualities by vm.showAllQualities.collectAsState()
-
+    AdaptiveSheet(
+        onDismissRequest = onDismissRequest,
+    ) {
         EpisodeOptionsDialog(
             useExternalDownloader = useExternalDownloader,
             episodeTitle = episodeTitle,
@@ -124,6 +128,7 @@ class EpisodeOptionsDialogScreen(
             resultList = hosterState,
             expandedList = hosterExpandedList,
             currentVideo = currentVideo,
+            onBack = { navigator.pop() },
             selectedHosterVideoIndex = selectedHosterVideoIndex,
             onShowAllQualities = vm::onShowAllQualities,
             onClickHoster = vm::onClickHoster,
@@ -131,10 +136,6 @@ class EpisodeOptionsDialogScreen(
             getHosterList = vm::getHosterList,
             downloadEpisode = vm::downloadEpisode,
         )
-    }
-
-    companion object {
-        var onDismissDialog: () -> Unit = {}
     }
 }
 
@@ -274,6 +275,7 @@ class EpisodeOptionsDialogViewModel(
         }
     }
 
+    @IgnorableReturnValue
     private suspend fun loadVideo(source: AnimeSource, video: Video, hosterIndex: Int, videoIndex: Int): Boolean {
         val selectedHosterState = (_hosterState.value!!.getOrThrow()[hosterIndex] as? HosterState.Ready) ?: return false
 
@@ -431,6 +433,7 @@ fun EpisodeOptionsDialog(
     expandedList: List<Boolean>,
     currentVideo: Video?,
     selectedHosterVideoIndex: Pair<Int, Int>,
+    onBack: () -> Unit,
     onShowAllQualities: (Boolean) -> Unit,
     onClickHoster: (Int) -> Unit,
     onClickVideo: (Int, Int) -> Unit,
@@ -467,7 +470,7 @@ fun EpisodeOptionsDialog(
         val onError: () -> Unit = {
             logcat(LogPriority.ERROR) { "Error getting links" }
             scope.launch(Dispatchers.Main) { context.toast("No available videos") }
-            EpisodeOptionsDialogScreen.onDismissDialog()
+            onBack()
         }
         if (resultList?.isFailure == true) {
             onError()
@@ -487,6 +490,7 @@ fun EpisodeOptionsDialog(
                     expandedList = expandedList,
                     currentVideo = currentVideo,
                     selectedHosterVideoIndex = selectedHosterVideoIndex,
+                    onBack = onBack,
                     onShowAllQualities = onShowAllQualities,
                     onClickHoster = onClickHoster,
                     onClickVideo = onClickVideo,
@@ -510,6 +514,7 @@ private fun VideoList(
     expandedList: List<Boolean>,
     currentVideo: Video,
     selectedHosterVideoIndex: Pair<Int, Int>,
+    onBack: () -> Unit,
     onShowAllQualities: (Boolean) -> Unit,
     onClickHoster: (Int) -> Unit,
     onClickVideo: (Int, Int) -> Unit,
@@ -536,13 +541,14 @@ private fun VideoList(
                 )
 
                 QualityOptions(
+                    onBack = onBack,
                     onDownloadClicked = { downloadEpisode(useExternalDownloader) },
                     onExtDownloadClicked = { downloadEpisode(!useExternalDownloader) },
                     onCopyClicked = {
                         clipboardManager.setText(AnnotatedString(currentVideo.videoUrl))
                         scope.launch {
                             if (currentVideo.usesHttpServer()) {
-                                MainActivity.startHttpServerService(context, anime.source)
+                                val _ = MainActivity.startHttpServerService(context, anime.source)
                             }
                             context.toast(copiedString)
                         }
@@ -619,14 +625,13 @@ private fun VideoList(
 
 @Composable
 private fun QualityOptions(
+    onBack: () -> Unit,
     onDownloadClicked: () -> Unit = {},
     onExtDownloadClicked: () -> Unit = {},
     onCopyClicked: () -> Unit = {},
     onExtPlayerClicked: () -> Unit = {},
     onIntPlayerClicked: () -> Unit = {},
 ) {
-    val closeMenu = { EpisodeOptionsDialogScreen.onDismissDialog() }
-
     Column {
         ClickableRow(
             text = stringResource(MR.strings.copy),
@@ -639,7 +644,7 @@ private fun QualityOptions(
             icon = MaterialSymbols.Rounded.Download,
             onClick = {
                 onDownloadClicked()
-                closeMenu()
+                onBack()
             },
         )
 
@@ -648,7 +653,7 @@ private fun QualityOptions(
             icon = MaterialSymbols.Rounded.SystemUpdateAlt,
             onClick = {
                 onExtDownloadClicked()
-                closeMenu()
+                onBack()
             },
         )
 
@@ -657,7 +662,7 @@ private fun QualityOptions(
             icon = MaterialSymbols.AutoMirroredRounded.OpenInNew,
             onClick = {
                 onExtPlayerClicked()
-                closeMenu()
+                onBack()
             },
         )
 
@@ -666,7 +671,7 @@ private fun QualityOptions(
             icon = MaterialSymbols.Rounded.Input,
             onClick = {
                 onIntPlayerClicked()
-                closeMenu()
+                onBack()
             },
         )
     }

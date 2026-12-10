@@ -17,14 +17,17 @@ class UpdateAnime(
     private val fetchInterval: FetchInterval,
 ) {
 
+    @IgnorableReturnValue
     suspend fun await(animeUpdate: AnimeUpdate): Boolean {
         return animeRepository.update(animeUpdate)
     }
 
+    @IgnorableReturnValue
     suspend fun awaitAll(animeUpdates: List<AnimeUpdate>): Boolean {
         return animeRepository.updateAll(animeUpdates)
     }
 
+    @IgnorableReturnValue
     suspend fun awaitUpdateFetchInterval(
         anime: Anime,
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
@@ -39,6 +42,7 @@ class UpdateAnime(
     /**
      * Updates the fetch interval and marks the episode list as changed in a single write.
      */
+    @IgnorableReturnValue
     suspend fun awaitUpdateFetchIntervalAndLastUpdate(
         anime: Anime,
         timeZone: TimeZone,
@@ -53,6 +57,7 @@ class UpdateAnime(
         )
     }
 
+    @IgnorableReturnValue
     suspend fun awaitUpdateCoverLastModified(animeId: Long): Boolean {
         return animeRepository.update(
             AnimeUpdate(animeId) {
@@ -62,6 +67,7 @@ class UpdateAnime(
     }
 
     // AY -->
+    @IgnorableReturnValue
     suspend fun awaitUpdateBackgroundLastModified(animeId: Long): Boolean {
         return animeRepository.update(
             AnimeUpdate(animeId) {
@@ -71,6 +77,7 @@ class UpdateAnime(
     }
     // <-- AY
 
+    @IgnorableReturnValue
     suspend fun awaitUpdateFavorite(animeId: Long, favorite: Boolean): Boolean {
         val update = when (favorite) {
             true -> AnimeUpdate(animeId) { favoriteAt = Clock.System.now() }

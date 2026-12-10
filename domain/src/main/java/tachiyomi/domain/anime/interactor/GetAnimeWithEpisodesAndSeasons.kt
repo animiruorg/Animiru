@@ -34,10 +34,6 @@ class GetAnimeWithEpisodesAndSeasons(
         return animeRepository.getAnimeById(id)
     }
 
-    suspend fun awaitEpisodes(id: Long, applyScanlatorFilter: Boolean = false): List<Episode> {
-        return episodeRepository.getEpisodeByAnimeId(id, applyScanlatorFilter)
-    }
-
     // AY -->
     suspend fun awaitSeasons(id: Long): List<SeasonAnime> {
         return animeRepository.getAnimeSeasonsById(id)

@@ -34,8 +34,8 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 class ShikimoriApi(
     private val trackerId: Long,
     private val client: OkHttpClient,
-    private val json: Json,
     interceptor: ShikimoriInterceptor,
+    private val json: Json,
 ) {
 
     private val authClient = client.newBuilder().addInterceptor(interceptor).build()

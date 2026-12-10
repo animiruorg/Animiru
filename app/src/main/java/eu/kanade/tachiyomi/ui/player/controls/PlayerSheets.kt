@@ -21,6 +21,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import animiru.domain.player.model.ArtType
 import animiru.domain.player.model.AudioChannels
 import animiru.domain.player.model.Decoder
@@ -36,6 +37,7 @@ import eu.kanade.tachiyomi.ui.player.controls.components.sheets.PlaybackSpeedShe
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.ScreenshotSheet
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.SubtitlesSheet
 import eu.kanade.tachiyomi.ui.player.mpv.MpvVideoTrack
+import eu.kanade.tachiyomi.util.system.launchOrToast
 import tachiyomi.domain.custombutton.model.CustomButton
 import java.io.InputStream
 
@@ -114,6 +116,7 @@ fun PlayerSheets(
     onDismissRequest: () -> Unit,
     dismissSheet: Boolean,
 ) {
+    val context = LocalContext.current
     when (sheetShown) {
         Sheets.None -> {}
         Sheets.SubtitleTracks -> {
@@ -126,7 +129,7 @@ fun PlayerSheets(
             SubtitlesSheet(
                 tracks = subtitles,
                 onSelect = onSelectSubtitle,
-                onAddSubtitle = { subtitlesPicker.launch(arrayOf("*/*")) },
+                onAddSubtitle = { subtitlesPicker.launchOrToast(context, arrayOf("*/*")) },
                 onOpenSubtitleSettings = { onOpenPanel(Panels.SubtitleSettings) },
                 onOpenSubtitleDelay = { onOpenPanel(Panels.SubtitleDelay) },
                 onDismissRequest = onDismissRequest,
@@ -143,7 +146,7 @@ fun PlayerSheets(
             AudioTracksSheet(
                 tracks = audioTracks,
                 onSelect = onSelectAudio,
-                onAddAudioTrack = { audioPicker.launch(arrayOf("*/*")) },
+                onAddAudioTrack = { audioPicker.launchOrToast(context, arrayOf("*/*")) },
                 onOpenDelayPanel = { onOpenPanel(Panels.AudioDelay) },
                 onDismissRequest = onDismissRequest,
             )

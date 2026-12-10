@@ -77,12 +77,10 @@ androidComponents {
                     // AM -->
                     "rounded/dns",
                     // <-- AM
-                    "rounded/drag_handle",
                     "rounded/eyeglasses_2",
                     // AM -->
                     "rounded/forward_10",
                     // <-- AM
-                    "rounded/more_vert",
                     "rounded/refresh",
                     "rounded/share",
                     // AM -->

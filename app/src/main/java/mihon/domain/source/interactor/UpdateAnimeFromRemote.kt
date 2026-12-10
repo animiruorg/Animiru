@@ -47,8 +47,8 @@ class UpdateAnimeFromRemote(
 ) {
     suspend fun awaitEpisodesUpdate(
         anime: Anime,
-        fetchDetails: Boolean = false,
-        fetchEpisodes: Boolean = false,
+        updateDetails: Boolean = false,
+        updateEpisodes: Boolean = false,
         manualFetch: Boolean = false,
         fetchWindow: ClosedRange<Instant>? = null,
     ): Result<RemoteAnimeEpisodeUpdate> {
@@ -56,8 +56,8 @@ class UpdateAnimeFromRemote(
         return awaitEpisodesUpdate(
             source = source,
             anime = anime,
-            fetchDetails = fetchDetails,
-            fetchEpisodes = fetchEpisodes,
+            updateDetails = updateDetails,
+            updateEpisodes = updateEpisodes,
             manualFetch = manualFetch,
             fetchWindow = fetchWindow,
         )
@@ -66,8 +66,8 @@ class UpdateAnimeFromRemote(
     suspend fun awaitEpisodesUpdate(
         source: AnimeSource,
         anime: Anime,
-        fetchDetails: Boolean = false,
-        fetchEpisodes: Boolean = false,
+        updateDetails: Boolean = false,
+        updateEpisodes: Boolean = false,
         manualFetch: Boolean = false,
         fetchWindow: ClosedRange<Instant>? = null,
     ): Result<RemoteAnimeEpisodeUpdate> = withContext(Dispatchers.IO) {
@@ -77,10 +77,15 @@ class UpdateAnimeFromRemote(
             val update = source.getAnimeEpisodeUpdate(
                 anime = anime.toSAnime(),
                 episodes = episodes.map(Episode::toSEpisode),
-                fetchDetails = fetchDetails,
-                fetchEpisodes = fetchEpisodes,
+                fetchDetails = updateDetails,
+                fetchEpisodes = updateEpisodes,
             )
-            awaitUpdateFromSource(anime, update.anime, manualFetch)
+            val remoteAnime = if (updateDetails) {
+                update.anime
+            } else {
+                anime.toSAnime().apply { memo = update.anime.memo }
+            }
+            awaitUpdateFromSource(anime, remoteAnime, manualFetch)
 
             // AM -->
             val sourceEpisodes = update.episodes
@@ -131,8 +136,8 @@ class UpdateAnimeFromRemote(
     // AM -->
     suspend fun awaitSeasonsUpdate(
         anime: Anime,
-        fetchDetails: Boolean = false,
-        fetchSeasons: Boolean = false,
+        updateDetails: Boolean = false,
+        updateSeasons: Boolean = false,
         manualFetch: Boolean = false,
         fetchWindow: ClosedRange<Instant>? = null,
     ): Result<RemoteAnimeSeasonUpdate> {
@@ -140,8 +145,8 @@ class UpdateAnimeFromRemote(
         return awaitSeasonsUpdate(
             source = source,
             anime = anime,
-            fetchDetails = fetchDetails,
-            fetchSeasons = fetchSeasons,
+            updateDetails = updateDetails,
+            updateSeasons = updateSeasons,
             manualFetch = manualFetch,
             fetchWindow = fetchWindow,
         )
@@ -150,8 +155,8 @@ class UpdateAnimeFromRemote(
     suspend fun awaitSeasonsUpdate(
         source: AnimeSource,
         anime: Anime,
-        fetchDetails: Boolean = false,
-        fetchSeasons: Boolean = false,
+        updateDetails: Boolean = false,
+        updateSeasons: Boolean = false,
         manualFetch: Boolean = false,
         fetchWindow: ClosedRange<Instant>? = null,
     ): Result<RemoteAnimeSeasonUpdate> = withContext(Dispatchers.IO) {
@@ -161,10 +166,15 @@ class UpdateAnimeFromRemote(
             val update = source.getAnimeSeasonUpdate(
                 anime = anime.toSAnime(),
                 seasons = seasons.map { it.anime.toSAnime() },
-                fetchDetails = fetchDetails,
-                fetchSeasons = fetchSeasons,
+                fetchDetails = updateDetails,
+                fetchSeasons = updateSeasons,
             )
-            awaitUpdateFromSource(anime, update.anime, manualFetch)
+            val remoteAnime = if (updateDetails) {
+                update.anime
+            } else {
+                anime.toSAnime().apply { memo = update.anime.memo }
+            }
+            awaitUpdateFromSource(anime, remoteAnime, manualFetch)
             val newSeasons = syncSeasonsWithSource.await(
                 rawSourceSeasons = update.seasons,
                 anime = anime,
@@ -181,16 +191,13 @@ class UpdateAnimeFromRemote(
     }
     // <-- AM
 
+    @IgnorableReturnValue
     private suspend fun awaitUpdateFromSource(
         localAnime: Anime,
         remoteAnime: SAnime,
         manualFetch: Boolean,
     ): Boolean {
-        val remoteTitle = try {
-            remoteAnime.title
-        } catch (_: UninitializedPropertyAccessException) {
-            ""
-        }
+        val remoteTitle = remoteAnime.title
 
         // if the anime isn't a favorite, set its title from source and update in db
         val title =

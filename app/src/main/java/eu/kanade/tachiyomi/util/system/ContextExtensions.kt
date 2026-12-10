@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.util.system
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -9,12 +10,15 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.activity.result.ActivityResultLauncher
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import com.hippo.unifile.UniFile
+import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.util.lang.truncateCenter
 import logcat.LogPriority
 import rikka.shizuku.ShizukuProvider
+import rikka.sui.Sui
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
@@ -51,16 +55,36 @@ fun Context.openInBrowser(url: String, forceDefaultBrowser: Boolean = false) {
 }
 
 fun Context.openInBrowser(uri: Uri, forceDefaultBrowser: Boolean = false) {
-    try {
-        val intent = Intent(Intent.ACTION_VIEW, uri).apply {
-            // Force default browser so that verified extensions don't re-open Animiru
-            if (forceDefaultBrowser) {
-                defaultBrowserPackageName()?.let { setPackage(it) }
-            }
+    val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+        // Force default browser so that verified extensions don't re-open Tachiyomi
+        if (forceDefaultBrowser) {
+            defaultBrowserPackageName()?.let { setPackage(it) }
         }
-        startActivity(intent)
-    } catch (e: Exception) {
-        toast(e.message)
+    }
+    startActivityOrToast(intent)
+}
+
+fun Context.startActivityOrToast(intent: Intent, message: StringResource = MR.strings.no_app_found) {
+    toastIfNoActivity(message) { startActivity(intent) }
+}
+
+fun <I> ActivityResultLauncher<I>.launchOrToast(
+    context: Context,
+    input: I,
+    message: StringResource = MR.strings.file_picker_error,
+) {
+    context.toastIfNoActivity(message) { launch(input) }
+}
+
+private inline fun Context.toastIfNoActivity(message: StringResource, start: () -> Unit) {
+    try {
+        start()
+    } catch (e: ActivityNotFoundException) {
+        logcat(LogPriority.WARN, e)
+        toast(message)
+    } catch (e: SecurityException) {
+        logcat(LogPriority.WARN, e)
+        toast(message)
     }
 }
 
@@ -103,16 +127,17 @@ fun Context.isPackageInstalled(packageName: String): Boolean {
 val Context.hasMiuiPackageInstaller get() = isPackageInstalled("com.miui.packageinstaller")
 
 val Context.isShizukuInstalled: Boolean
-    get() = try {
-        packageManager.getPermissionInfo(ShizukuProvider.PERMISSION, 0)
-        true
-    } catch (e: PackageManager.NameNotFoundException) {
-        false
-    }
+    get() = Sui.isSui() ||
+        try {
+            packageManager.getPermissionInfo(ShizukuProvider.PERMISSION, 0)
+            true
+        } catch (e: PackageManager.NameNotFoundException) {
+            false
+        }
 
 fun Context.launchRequestPackageInstallsPermission() {
     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
         data = "package:$packageName".toUri()
-        startActivity(this)
+        startActivityOrToast(this)
     }
 }

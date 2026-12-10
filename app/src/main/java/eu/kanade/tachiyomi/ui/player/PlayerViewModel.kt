@@ -1616,6 +1616,7 @@ class PlayerViewModel(
      *
      * returns true if successful, false if not
      */
+    @IgnorableReturnValue
     private suspend fun loadVideo(video: Video, hosterIndex: Int, videoIndex: Int): Boolean {
         val source = stateData.value.currentSource
             ?: throw Exception("No source loaded")

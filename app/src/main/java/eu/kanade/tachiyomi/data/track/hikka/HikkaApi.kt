@@ -34,8 +34,8 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 class HikkaApi(
     private val trackerId: Long,
     private val client: OkHttpClient,
-    private val json: Json,
     interceptor: HikkaInterceptor,
+    private val json: Json,
 ) {
     suspend fun getCurrentUser(): HKUser {
         return withContext(Dispatchers.IO) {

@@ -11,30 +11,37 @@ import tachiyomi.domain.anime.repository.AnimeRepository
 class SetAnimeSeasonFlags(
     private val animeRepository: AnimeRepository,
 ) {
+    @IgnorableReturnValue
     suspend fun awaitSetDownloadedFilter(anime: Anime, flag: Long): Boolean {
         return setFlag(anime, flag, Anime.SEASON_DOWNLOADED_MASK)
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetUnseenFilter(anime: Anime, flag: Long): Boolean {
         return setFlag(anime, flag, Anime.SEASON_UNSEEN_MASK)
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetStartedFilter(anime: Anime, flag: Long): Boolean {
         return setFlag(anime, flag, Anime.SEASON_STARTED_MASK)
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetCompletedFilter(anime: Anime, flag: Long): Boolean {
         return setFlag(anime, flag, Anime.SEASON_COMPLETED_MASK)
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetBookmarkedFilter(anime: Anime, flag: Long): Boolean {
         return setFlag(anime, flag, Anime.SEASON_BOOKMARKED_MASK)
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetFillermarkedFilter(anime: Anime, flag: Long): Boolean {
         return setFlag(anime, flag, Anime.SEASON_FILLERMARKED_MASK)
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetSortingModeOrFlipOrder(anime: Anime, flag: Long): Boolean {
         val newFlags = anime.seasonFlags.let {
             if (anime.seasonSorting == flag) {
@@ -59,6 +66,7 @@ class SetAnimeSeasonFlags(
         )
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetGridMode(anime: Anime, mode: SeasonDisplayMode): Boolean {
         val flag = SeasonDisplayMode.toLong(mode) shl Anime.SEASON_GRID_DISPLAY_MODE_BIT_OFFSET
         return animeRepository.update(
@@ -68,6 +76,7 @@ class SetAnimeSeasonFlags(
         )
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetGridSize(anime: Anime, size: Int): Boolean {
         val flag = size.toLong() shl Anime.SEASON_GRID_DISPLAY_SIZE_BIT_OFFSET
         return animeRepository.update(
@@ -77,30 +86,37 @@ class SetAnimeSeasonFlags(
         )
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetDownloadedOverlay(anime: Anime, value: Boolean): Boolean {
         return setBooleanFlag(anime, value, Anime.SEASON_OVERLAY_DOWNLOADED_MASK)
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetUnseenOverlay(anime: Anime, value: Boolean): Boolean {
         return setBooleanFlag(anime, value, Anime.SEASON_OVERLAY_UNSEEN_MASK)
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetLocalOverlay(anime: Anime, value: Boolean): Boolean {
         return setBooleanFlag(anime, value, Anime.SEASON_OVERLAY_LOCAL_MASK)
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetLangOverlay(anime: Anime, value: Boolean): Boolean {
         return setBooleanFlag(anime, value, Anime.SEASON_OVERLAY_LANG_MASK)
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetContinueOverlay(anime: Anime, value: Boolean): Boolean {
         return setBooleanFlag(anime, value, Anime.SEASON_OVERLAY_CONT_MASK)
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetDisplayMode(anime: Anime, flag: Long): Boolean {
         return setFlag(anime, flag, Anime.SEASON_DISPLAY_MODE_MASK)
     }
 
+    @IgnorableReturnValue
     suspend fun awaitSetAllFlags(
         animeIds: List<Long>,
         downloadFilter: Long,

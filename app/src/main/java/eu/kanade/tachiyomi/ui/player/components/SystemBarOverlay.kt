@@ -8,13 +8,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import cafe.adriel.voyager.navigator.currentOrThrow
 
 // From https://github.com/MakD/AFinity/blob/master/app/src/main/java/com/makd/afinity/ui/player/utils/PlayerSystemBarsController.kt
 @SuppressLint("WrongConstant")
 @Composable
 fun SystemBarOverlay(showStatusBar: Boolean) {
-    val activity = LocalActivity.currentOrThrow
+    val activity = LocalActivity.current ?: throw Exception("No activity?")
 
     LaunchedEffect(showStatusBar) {
         val window = activity.window

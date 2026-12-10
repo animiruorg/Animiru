@@ -4,11 +4,10 @@ import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import cafe.adriel.voyager.navigator.currentOrThrow
 
 @Composable
 fun SystemAwakeOverlay(paused: Boolean) {
-    val activity = LocalActivity.currentOrThrow
+    val activity = LocalActivity.current ?: throw Exception("No activity?")
 
     DisposableEffect(paused) {
         if (paused) {

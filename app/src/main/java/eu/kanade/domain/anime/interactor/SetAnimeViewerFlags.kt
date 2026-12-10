@@ -14,7 +14,7 @@ class SetAnimeViewerFlags(
     // AY -->
     suspend fun awaitSetSkipIntroLength(id: Long, flag: Long) {
         val anime = animeRepository.getAnimeById(id)
-        animeRepository.update(
+        val _ = animeRepository.update(
             AnimeUpdate(id) {
                 viewerFlags = anime.viewerFlags
                     .setFlag(flag, Anime.ANIME_INTRO_MASK)
@@ -31,7 +31,7 @@ class SetAnimeViewerFlags(
 
     private suspend fun awaitSetNextEpisodeToAir(id: Long, flag: Long) {
         val anime = animeRepository.getAnimeById(id)
-        animeRepository.update(
+        val _ = animeRepository.update(
             AnimeUpdate(id) {
                 viewerFlags = anime.viewerFlags.setFlag(flag, Anime.ANIME_AIRING_EPISODE_MASK)
             },
@@ -40,7 +40,7 @@ class SetAnimeViewerFlags(
 
     private suspend fun awaitSetNextEpisodeAiringAt(id: Long, flag: Long) {
         val anime = animeRepository.getAnimeById(id)
-        animeRepository.update(
+        val _ = animeRepository.update(
             AnimeUpdate(id) {
                 viewerFlags = anime.viewerFlags.setFlag(flag, Anime.ANIME_AIRING_TIME_MASK)
             },

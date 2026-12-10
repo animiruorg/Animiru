@@ -17,18 +17,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.tachiyomi.data.connection.Connection
-import eu.kanade.tachiyomi.ui.setting.connection.DiscordLoginScreen
 import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
+import mihon.core.navigation.DiscordLoginRoute
+import mihon.core.navigation.LocalNavigator
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.animiru.AMMR
 import tachiyomi.presentation.core.i18n.stringResource
 
-object SettingsConnectionScreen : SearchableSettings {
+@Serializable
+data object SettingsConnectionScreen : SearchableSettings {
 
     @ReadOnlyComposable
     @Composable
@@ -37,7 +38,7 @@ object SettingsConnectionScreen : SearchableSettings {
     @Composable
     override fun getPreferences(): List<Preference> {
         val context = LocalContext.current
-        val navigator = LocalNavigator.currentOrThrow
+        val navigator = LocalNavigator.current
         val connectionManager = remember { context.appGraph.connectionManager }
 
         return listOf(
@@ -48,7 +49,7 @@ object SettingsConnectionScreen : SearchableSettings {
                     Preference.PreferenceItem.ConnectionPreference(
                         title = connectionManager.discord.name,
                         connection = connectionManager.discord,
-                        login = { navigator.push(DiscordLoginScreen()) },
+                        login = { navigator.push(DiscordLoginRoute) },
                         openSettings = { navigator.push(SettingsDiscordScreen) },
                     ),
                     Preference.PreferenceItem.InfoPreference(stringResource(AMMR.strings.connection_discord_info)),

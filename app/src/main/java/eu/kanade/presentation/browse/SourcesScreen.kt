@@ -20,19 +20,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.browse.components.BaseSourceItem
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarTitle
 import eu.kanade.tachiyomi.extension.model.Extension
-import eu.kanade.tachiyomi.ui.browse.extension.details.ExtensionDetailsScreen
-import eu.kanade.tachiyomi.ui.browse.migration.sources.MigrateSourceScreen
-import eu.kanade.tachiyomi.ui.browse.source.SourcesFilterScreen
 import eu.kanade.tachiyomi.ui.browse.source.SourcesViewModel
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel.Listing
-import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.util.system.LocaleHelper
+import mihon.core.navigation.ExtensionDetailsRoute
+import mihon.core.navigation.GlobalSearchRoute
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.MigrateSourceRoute
+import mihon.core.navigation.SourcesFilterRoute
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.FilterList
@@ -71,26 +70,26 @@ fun SourcesScreen(
     // <-- AM (BROWSE)
 ) {
     // AM (BROWSE) -->
-    val navigator = LocalNavigator.currentOrThrow
+    val navigator = LocalNavigator.current
     Scaffold(
         modifier = modifier,
         topBar = { scrollBehavior ->
             AppBar(
                 titleContent = { AppBarTitle(stringResource(MR.strings.browse)) },
                 actions = {
-                    IconButton(onClick = { navigator.push(GlobalSearchScreen()) }) {
+                    IconButton(onClick = { navigator.push(GlobalSearchRoute()) }) {
                         Icon(
                             MaterialSymbols.Rounded.TravelExplore,
                             contentDescription = stringResource(MR.strings.action_global_search),
                         )
                     }
-                    IconButton(onClick = { navigator.push(SourcesFilterScreen()) }) {
+                    IconButton(onClick = { navigator.push(SourcesFilterRoute) }) {
                         Icon(
                             MaterialSymbols.Rounded.FilterList,
                             contentDescription = stringResource(MR.strings.action_filter),
                         )
                     }
-                    IconButton(onClick = { navigator.push(MigrateSourceScreen()) }) {
+                    IconButton(onClick = { navigator.push(MigrateSourceRoute) }) {
                         Icon(
                             MaterialSymbols.Rounded.SwapCalls,
                             contentDescription = stringResource(MR.strings.action_migrate),
@@ -160,7 +159,7 @@ fun SourcesScreen(
                                     modifier = Modifier.animateItem(),
                                     // AM (BROWSE) -->
                                     extension = model.extension,
-                                    onClickSettings = { navigator.push(ExtensionDetailsScreen(it.pkgName)) },
+                                    onClickSettings = { navigator.push(ExtensionDetailsRoute(it.pkgName)) },
                                     // <-- AM (BROWSE)
                                     source = model.source,
                                     onClickItem = onClickItem,

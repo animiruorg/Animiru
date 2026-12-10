@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.anime.components.RelatedAnimeItem
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarTitle
-import eu.kanade.tachiyomi.ui.anime.relation.AnimeRelationScreen
+import eu.kanade.tachiyomi.ui.anime.relation.AnimeRelationViewModel
 import tachiyomi.domain.anime.model.Anime
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.i18n.animiru.AMMR
@@ -30,7 +30,7 @@ import tachiyomi.presentation.core.screens.EmptyScreen
 
 @Composable
 fun AnimeRelationScreen(
-    state: AnimeRelationScreen.State,
+    state: AnimeRelationViewModel.State,
     displayMode: LibraryDisplayMode,
     navigateUp: () -> Unit,
     onRefresh: () -> Unit,

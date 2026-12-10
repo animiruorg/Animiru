@@ -29,6 +29,7 @@ class LocalCoverManager(
             .firstOrNull { ImageUtil.isImage(it.name) { it.openInputStream() } }
     }
 
+    @IgnorableReturnValue
     fun update(
         anime: SAnime,
         inputStream: InputStream,

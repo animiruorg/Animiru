@@ -5,8 +5,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.graphics.res.animatedVectorResource
-import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
@@ -21,36 +19,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.Navigator
-import cafe.adriel.voyager.navigator.currentOrThrow
-import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
-import cafe.adriel.voyager.navigator.tab.TabOptions
+import androidx.navigation3.runtime.result.ResultEffect
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.browse.ExtensionScreen
+import eu.kanade.presentation.browse.PrivateExtensionUninstallDialog
 import eu.kanade.presentation.browse.SourceOptionsDialog
 import eu.kanade.presentation.browse.SourcesScreen
-import eu.kanade.presentation.util.Tab
-import eu.kanade.presentation.util.rememberAnimatedVectorPainter
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.connection.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connection.discord.DiscordScreen
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.ui.browse.extension.ExtensionsViewModel
-import eu.kanade.tachiyomi.ui.browse.extension.details.ExtensionDetailsScreen
-import eu.kanade.tachiyomi.ui.browse.migration.sources.MigrateSourceScreen
 import eu.kanade.tachiyomi.ui.browse.source.SourcesViewModel
-import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
-import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
-import eu.kanade.tachiyomi.ui.home.HomeScreen
+import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 import eu.kanade.tachiyomi.ui.main.MainActivity
-import eu.kanade.tachiyomi.ui.webview.WebViewScreen
+import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
-import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.i18n.stringResource
+import mihon.core.navigation.BrowseSourceRoute
+import mihon.core.navigation.ExtensionDetailsRoute
+import mihon.core.navigation.GlobalSearchRoute
+import mihon.core.navigation.LocalNavigator
+import mihon.core.navigation.MigrateSourceRoute
+import mihon.core.navigation.WebViewRoute
 import tachiyomi.presentation.core.util.collectAsState
 import kotlin.math.abs
 
@@ -58,163 +48,178 @@ import kotlin.math.abs
 internal var goToExtensions = false
 // <-- AM (BROWSE)
 
-data object BrowseTab : Tab {
+@Composable
+fun BrowseTab() {
+    val context = LocalContext.current
 
-    override val options: TabOptions
-        @Composable
-        get() {
-            val isSelected = LocalTabNavigator.current.current.key == key
-            val enter = AnimatedImageVector.animatedVectorResource(R.drawable.animated_browse_enter)
-            val exit = AnimatedImageVector.animatedVectorResource(R.drawable.animated_browse_exit)
-            return TabOptions(
-                index = 3u,
-                title = stringResource(MR.strings.browse),
-                icon = rememberAnimatedVectorPainter(enter, exit, isSelected),
+    // AM (BROWSE) -->
+    val navigator = LocalNavigator.current
+    val sourcesViewModel = metroViewModel<SourcesViewModel>()
+    val sourcesState by sourcesViewModel.state.collectAsStateWithLifecycle()
+    val updateCount by sourcesViewModel.sourcePreferences.extensionUpdatesCount.collectAsState()
+    var privateExtensionToUninstall by remember { mutableStateOf<Extension.Installed?>(null) }
+
+    val extensionViewModel = metroViewModel<ExtensionsViewModel>()
+    val extensionsState by extensionViewModel.state.collectAsStateWithLifecycle()
+
+    var inExtensionsScreen by remember { mutableStateOf(goToExtensions) }
+    val animationDuration = 300
+    val animationEasing = FastOutSlowInEasing
+
+    BackHandler(enabled = inExtensionsScreen) { inExtensionsScreen = false }
+
+    val alpha by animateFloatAsState(
+        targetValue = if (!inExtensionsScreen) 1f else -1f,
+        animationSpec = tween(durationMillis = animationDuration),
+    )
+
+    Box {
+        AnimatedVisibility(
+            visible = !inExtensionsScreen,
+            modifier = Modifier.fillMaxSize(),
+            enter = slideInHorizontally(
+                initialOffsetX = { -200 },
+                animationSpec = tween(durationMillis = animationDuration, easing = animationEasing),
+            ),
+            exit = slideOutHorizontally(
+                targetOffsetX = { -200 },
+                animationSpec = tween(durationMillis = animationDuration, easing = animationEasing),
+            ),
+        ) {
+            goToExtensions = false
+            SourcesScreen(
+                state = sourcesState,
+                onClickItem = { source, listing ->
+                    navigator.push(BrowseSourceRoute(source.id, listing.query))
+                },
+                onClickPin = sourcesViewModel::togglePin,
+                onLongClickItem = sourcesViewModel::showSourceDialog,
+                toExtensionsScreen = { inExtensionsScreen = true },
+                updateCount = updateCount,
+                modifier = Modifier.alpha(alpha.coerceAtLeast(0f)),
             )
         }
 
-    override suspend fun onReselect(navigator: Navigator) {
-        navigator.push(GlobalSearchScreen())
+        AnimatedVisibility(
+            visible = inExtensionsScreen,
+            modifier = Modifier.fillMaxSize(),
+            enter = slideInHorizontally(
+                initialOffsetX = { 200 },
+                animationSpec = tween(durationMillis = animationDuration, easing = animationEasing),
+            ),
+            exit = slideOutHorizontally(
+                targetOffsetX = { 200 },
+                animationSpec = tween(durationMillis = animationDuration, easing = animationEasing),
+            ),
+        ) {
+            goToExtensions = true
+            ExtensionScreen(
+                state = extensionsState,
+                searchQuery = extensionsState.searchQuery,
+                onLongClickItem = { extension ->
+                    when (extension) {
+                        is Extension.Available -> extensionViewModel.installExtension(extension)
+                        is Extension.Installed -> {
+                            if (context.isPackageInstalled(extension.pkgName)) {
+                                extensionViewModel.uninstallExtension(extension)
+                            } else {
+                                privateExtensionToUninstall = extension
+                            }
+                        }
+                    }
+                },
+                onClickItemCancel = extensionViewModel::cancelInstallUpdateExtension,
+                onClickUpdateAll = extensionViewModel::updateAllExtensions,
+                onOpenWebView = { extension ->
+                    extension.sources.getOrNull(0)?.let {
+                        navigator.push(WebViewRoute(url = it.baseUrl, initialTitle = it.name, sourceId = it.id))
+                    }
+                },
+                onInstallExtension = extensionViewModel::installExtension,
+                onOpenExtension = { navigator.push(ExtensionDetailsRoute(it.pkgName)) },
+                onTrustExtension = extensionViewModel::trustExtension,
+                onUninstallExtension = extensionViewModel::uninstallExtension,
+                onUpdateExtension = extensionViewModel::updateExtension,
+                onRefresh = extensionViewModel::findAvailableExtensions,
+                toSourcesScreen = { inExtensionsScreen = false },
+                onChangeSearchQuery = extensionViewModel::search,
+                modifier = Modifier.alpha(abs(alpha.coerceAtMost(0f))),
+            )
+
+            privateExtensionToUninstall?.let { extension ->
+                PrivateExtensionUninstallDialog(
+                    extension = extension,
+                    onConfirm = {
+                        extensionViewModel.uninstallExtension(extension)
+                    },
+                    onDismissRequest = {
+                        privateExtensionToUninstall = null
+                    },
+                )
+            }
+        }
     }
 
-    // AM (TAB_HOLD) -->
-    override suspend fun onReselectHold(navigator: Navigator) {
-        navigator.push(MigrateSourceScreen())
-    }
-    // <-- AM (TAB_HOLD)
-
-    private val switchToExtensionTabChannel = Channel<Unit>(1, BufferOverflow.DROP_OLDEST)
-
-    fun showExtension() {
-        switchToExtensionTabChannel.trySend(Unit)
-    }
-
-    @Composable
-    override fun Content() {
-        val context = LocalContext.current
-
-        // AM (BROWSE) -->
-        val navigator = LocalNavigator.currentOrThrow
-        val sourcesViewModel = metroViewModel<SourcesViewModel>()
-        val sourcesState by sourcesViewModel.state.collectAsStateWithLifecycle()
-        val updateCount by sourcesViewModel.sourcePreferences.extensionUpdatesCount.collectAsState()
-
-        val extensionViewModel = metroViewModel<ExtensionsViewModel>()
-        val extensionsState by extensionViewModel.state.collectAsStateWithLifecycle()
-
-        var inExtensionsScreen by remember { mutableStateOf(goToExtensions) }
-        val animationDuration = 300
-        val animationEasing = FastOutSlowInEasing
-
-        BackHandler(enabled = inExtensionsScreen) { inExtensionsScreen = false }
-
-        val alpha by animateFloatAsState(
-            targetValue = if (!inExtensionsScreen) 1f else -1f,
-            animationSpec = tween(durationMillis = animationDuration),
+    sourcesState.dialog?.let { dialog ->
+        val source = dialog.source
+        SourceOptionsDialog(
+            source = source,
+            onClickPin = {
+                sourcesViewModel.togglePin(source)
+                sourcesViewModel.closeDialog()
+            },
+            onClickDisable = {
+                sourcesViewModel.toggleSource(source)
+                sourcesViewModel.closeDialog()
+            },
+            onClickUninstall = {
+                val ext = dialog.extension ?: return@SourceOptionsDialog
+                sourcesViewModel.uninstallExtension(ext)
+                sourcesViewModel.closeDialog()
+            },
+            onDismiss = sourcesViewModel::closeDialog,
         )
-
-        Box {
-            AnimatedVisibility(
-                visible = !inExtensionsScreen,
-                modifier = Modifier.fillMaxSize(),
-                enter = slideInHorizontally(
-                    initialOffsetX = { -200 },
-                    animationSpec = tween(durationMillis = animationDuration, easing = animationEasing),
-                ),
-                exit = slideOutHorizontally(
-                    targetOffsetX = { -200 },
-                    animationSpec = tween(durationMillis = animationDuration, easing = animationEasing),
-                ),
-            ) {
-                goToExtensions = false
-                SourcesScreen(
-                    state = sourcesState,
-                    onClickItem = { source, listing ->
-                        navigator.push(BrowseSourceScreen(source.id, listing.query))
-                    },
-                    onClickPin = sourcesViewModel::togglePin,
-                    onLongClickItem = sourcesViewModel::showSourceDialog,
-                    toExtensionsScreen = { inExtensionsScreen = true },
-                    updateCount = updateCount,
-                    modifier = Modifier.alpha(alpha.coerceAtLeast(0f)),
-                )
-            }
-
-            AnimatedVisibility(
-                visible = inExtensionsScreen,
-                modifier = Modifier.fillMaxSize(),
-                enter = slideInHorizontally(
-                    initialOffsetX = { 200 },
-                    animationSpec = tween(durationMillis = animationDuration, easing = animationEasing),
-                ),
-                exit = slideOutHorizontally(
-                    targetOffsetX = { 200 },
-                    animationSpec = tween(durationMillis = animationDuration, easing = animationEasing),
-                ),
-            ) {
-                goToExtensions = true
-                ExtensionScreen(
-                    state = extensionsState,
-                    searchQuery = extensionsState.searchQuery,
-                    onLongClickItem = { extension ->
-                        when (extension) {
-                            is Extension.Available -> extensionViewModel.installExtension(extension)
-                            is Extension.Installed -> extensionViewModel.uninstallExtension(extension)
-                        }
-                    },
-                    onClickItemCancel = extensionViewModel::cancelInstallUpdateExtension,
-                    onClickUpdateAll = extensionViewModel::updateAllExtensions,
-                    onOpenWebView = { extension ->
-                        extension.sources.getOrNull(0)?.let {
-                            navigator.push(WebViewScreen(url = it.baseUrl, initialTitle = it.name, sourceId = it.id))
-                        }
-                    },
-                    onInstallExtension = extensionViewModel::installExtension,
-                    onOpenExtension = { navigator.push(ExtensionDetailsScreen(it.pkgName)) },
-                    onTrustExtension = extensionViewModel::trustExtension,
-                    onUninstallExtension = extensionViewModel::uninstallExtension,
-                    onUpdateExtension = extensionViewModel::updateExtension,
-                    onRefresh = extensionViewModel::findAvailableExtensions,
-                    toSourcesScreen = { inExtensionsScreen = false },
-                    onChangeSearchQuery = extensionViewModel::search,
-                    modifier = Modifier.alpha(abs(alpha.coerceAtMost(0f))),
-                )
-            }
-        }
-
-        sourcesState.dialog?.let { dialog ->
-            val source = dialog.source
-            SourceOptionsDialog(
-                source = source,
-                onClickPin = {
-                    sourcesViewModel.togglePin(source)
-                    sourcesViewModel.closeDialog()
-                },
-                onClickDisable = {
-                    sourcesViewModel.toggleSource(source)
-                    sourcesViewModel.closeDialog()
-                },
-                onClickUninstall = {
-                    val ext = dialog.extension ?: return@SourceOptionsDialog
-                    sourcesViewModel.uninstallExtension(ext)
-                    sourcesViewModel.closeDialog()
-                },
-                onDismiss = sourcesViewModel::closeDialog,
-            )
-        }
-
-        LaunchedEffect(Unit) {
-            // AM (DISCORD_RPC) -->
-            with(DiscordRPCService) {
-                discordScope.launch(Dispatchers.IO) { setScreen(context.applicationContext, DiscordScreen.BROWSE) }
-            }
-            // <-- AM (DISCORD_RPC)
-            (context as? MainActivity)?.ready = true
-        }
-
-        LaunchedEffect(inExtensionsScreen) {
-            HomeScreen.showBottomNav(!inExtensionsScreen)
-        }
-        // <-- AM (BROWSE)
     }
+
+    LaunchedEffect(Unit) {
+        // AM (DISCORD_RPC) -->
+        with(DiscordRPCService) {
+            discordScope.launch(Dispatchers.IO) { setScreen(context.applicationContext, DiscordScreen.BROWSE) }
+        }
+        // <-- AM (DISCORD_RPC)
+        (context as? MainActivity)?.ready = true
+    }
+
+    // AM -->
+    ResultEffect<BrowseOpenSearchScreen> {
+        navigator.push(GlobalSearchRoute())
+    }
+
+    ResultEffect<BrowseOpenMigrateScreen> {
+        navigator.push(MigrateSourceRoute)
+    }
+    // <-- AM
+
+    ResultEffect<BrowseShowExtensionsEvent> {
+        inExtensionsScreen = true
+    }
+
+    ResultEffect<Unit>(resultKey = TopLevelRoute.Browse.reselectEventKey) {
+        navigator.push(GlobalSearchRoute())
+    }
+
+    // AM -->
+    ResultEffect<Unit>(resultKey = TopLevelRoute.Browse.reselectHoldEventKey) {
+        navigator.push(MigrateSourceRoute)
+    }
+    // <-- AM
+    // <-- AM (BROWSE)
 }
+
+data object BrowseShowExtensionsEvent
+
+// AM -->
+data object BrowseOpenSearchScreen
+
+data object BrowseOpenMigrateScreen
+// <-- AM

@@ -46,6 +46,7 @@ class ThumbnailCache(private val context: Context) {
      * @param thumbnailUrl the thumbnail url.
      * @return number of files that were deleted.
      */
+    @IgnorableReturnValue
     fun deleteFromCache(thumbnailUrl: String): Int {
         var deleted = 0
 

@@ -67,12 +67,12 @@ class MigrateAnimeUseCase(
             val fetchResult = when (target.fetchType) {
                 // AY -->
                 FetchType.Seasons -> {
-                    updateAnimeFromRemote.awaitSeasonsUpdate(target, fetchSeasons = true).getOrThrow()
+                    updateAnimeFromRemote.awaitSeasonsUpdate(target, updateSeasons = true).getOrThrow()
                         .let { FetchResult.Seasons(it) }
                 }
                 // <-- AY
                 FetchType.Episodes -> {
-                    updateAnimeFromRemote.awaitEpisodesUpdate(target, fetchEpisodes = true).getOrThrow()
+                    updateAnimeFromRemote.awaitEpisodesUpdate(target, updateEpisodes = true).getOrThrow()
                         .let { FetchResult.Episodes(it) }
                 }
             }
@@ -158,7 +158,7 @@ class MigrateAnimeUseCase(
             }
 
             // Update custom cover (recheck if custom cover exists)
-            if (MigrationFlag.CUSTOM_COVER in flags && current.hasCustomCover()) {
+            if (MigrationFlag.CUSTOM_COVER in flags && current.hasCustomCover(coverCache)) {
                 coverCache.getCustomCoverFile(current.id).inputStream().use {
                     coverCache.setCustomCoverToCache(target, it)
                 }
@@ -166,7 +166,7 @@ class MigrateAnimeUseCase(
 
             // AM -->
             // Update custom background (recheck if custom background exists)
-            if (MigrationFlag.CUSTOM_BACKGROUND in flags && current.hasCustomBackground()) {
+            if (MigrationFlag.CUSTOM_BACKGROUND in flags && current.hasCustomBackground(backgroundCache)) {
                 backgroundCache.getCustomBackgroundFile(current.id).inputStream().use {
                     backgroundCache.setCustomBackgroundToCache(target, it)
                 }

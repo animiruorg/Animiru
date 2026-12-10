@@ -26,6 +26,7 @@ import eu.kanade.tachiyomi.data.saver.Location
 import eu.kanade.tachiyomi.util.editBackground
 import eu.kanade.tachiyomi.util.editCover
 import eu.kanade.tachiyomi.util.system.getBitmapOrNull
+import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -81,6 +82,12 @@ class AnimeImageViewModel(
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
+    fun hasCustomCover(): Boolean = coverCache.hasCustomCover(animeId)
+
+    // AM -->
+    fun hasCustomBackground(): Boolean = backgroundCache.hasCustomBackground(animeId)
+    // <-- AM
+
     fun saveImage(context: Context) {
         // AY -->
         val savedStringResource = if (isCover) {
@@ -96,9 +103,10 @@ class AnimeImageViewModel(
         // <-- AY
         viewModelScope.launch {
             try {
-                saveImageInternal(context, temp = false)
+                val uri = saveImageInternal(context, temp = false)
+                val message = if (uri != null) savedStringResource else errorSavingStringResource
                 snackbarHostState.showSnackbar(
-                    context.stringResource(savedStringResource),
+                    context.stringResource(message),
                     withDismissAction = true,
                 )
             } catch (e: Throwable) {
@@ -123,7 +131,7 @@ class AnimeImageViewModel(
             try {
                 val uri = saveImageInternal(context, temp = true) ?: return@launch
                 withContext(Dispatchers.Main) {
-                    context.startActivity(uri.toShareIntent(context))
+                    context.startActivityOrToast(uri.toShareIntent(context))
                 }
             } catch (e: Throwable) {
                 logcat(LogPriority.ERROR, e)

@@ -32,8 +32,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 class BangumiApi(
     private val trackerId: Long,
     private val client: OkHttpClient,
-    private val json: Json,
     interceptor: BangumiInterceptor,
+    private val json: Json,
 ) {
 
     private val authClient = client.newBuilder().addInterceptor(interceptor).build()

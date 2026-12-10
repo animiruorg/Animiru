@@ -80,7 +80,7 @@ class DeepLinkViewModel(
         val localEpisode = getEpisodeByUrlAndAnimeId.await(sEpisode.url, anime.id)
 
         if (localEpisode != null) return localEpisode
-        updateAnimeFromRemote.awaitEpisodesUpdate(anime, fetchEpisodes = true).getOrElse { null }
+        val _ = updateAnimeFromRemote.awaitEpisodesUpdate(anime, updateEpisodes = true).getOrElse { null }
         return getEpisodeByUrlAndAnimeId.await(sEpisode.url, anime.id)
     }
 

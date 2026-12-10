@@ -2,6 +2,8 @@ package eu.kanade.tachiyomi.ui.player
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -31,8 +33,9 @@ import animiru.domain.player.model.SubtitleJustification
 import animiru.domain.player.model.SubtitlesBorderStyle
 import animiru.domain.player.model.VideoFilters
 import animiru.domain.player.service.SubtitleAssOverride
-import cafe.adriel.voyager.core.annotation.InternalVoyagerApi
 import eu.kanade.presentation.theme.playerRippleConfiguration
+import eu.kanade.presentation.util.LEGACY_STORAGE_PERMISSION
+import eu.kanade.presentation.util.hasLegacyStoragePermission
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel.PlayerEvent
 import eu.kanade.tachiyomi.ui.player.cast.CastDialog
 import eu.kanade.tachiyomi.ui.player.cast.CastScreen
@@ -59,18 +62,20 @@ import eu.kanade.tachiyomi.ui.player.controls.components.panels.resetTypography
 import eu.kanade.tachiyomi.ui.player.controls.components.panels.toColorHexString
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.toFixed
 import eu.kanade.tachiyomi.ui.player.mpv.MpvVideoTrack
+import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.delay
 import mihon.app.di.appGraph
 import tachiyomi.core.common.preference.deleteAndGet
 import tachiyomi.core.common.preference.minusAssign
 import tachiyomi.core.common.preference.plusAssign
+import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.source.local.isLocal
+import java.io.InputStream
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-@OptIn(InternalVoyagerApi::class)
 @Composable
 fun PlayerScreen(
     viewModel: PlayerViewModel,
@@ -323,6 +328,18 @@ fun PlayerScreen(
                     stateData.audioTracks.map { MpvVideoTrack.Internal(it) } + stateData.externalAudioTracks
                 }
 
+                var inputStreamToSave by remember { mutableStateOf<(() -> InputStream)?>(null) }
+                val requestStoragePermission =
+                    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                        val stream = inputStreamToSave ?: return@rememberLauncherForActivityResult
+                        inputStreamToSave = null
+                        if (granted) {
+                            viewModel.saveImage(stream)
+                        } else {
+                            context.toast(MR.strings.missing_storage_permission)
+                        }
+                    }
+
                 PlayerSheets(
                     sheetShown = uiData.sheetShown,
                     subtitles = subtitles,
@@ -390,7 +407,14 @@ fun PlayerScreen(
                     onToggleShowSubtitles = { subtitlePreferences.screenshotSubtitles.set(it) },
                     onSetAsArt = viewModel::setAsArt,
                     onShare = viewModel::shareImage,
-                    onSave = viewModel::saveImage,
+                    onSave = {
+                        if (context.hasLegacyStoragePermission()) {
+                            viewModel.saveImage(it)
+                        } else {
+                            inputStreamToSave = it
+                            requestStoragePermission.launch(LEGACY_STORAGE_PERMISSION)
+                        }
+                    },
                     takeScreenshot = viewModel::takeScreenshot,
                     frameCount = playbackData.totalFrames,
                     currentFrame = playbackData.currentFrame,

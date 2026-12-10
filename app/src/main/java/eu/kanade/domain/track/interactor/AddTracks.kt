@@ -38,7 +38,7 @@ class AddTracks(
     suspend fun bind(tracker: Tracker, item: Track, anime: Anime) = withContext(Dispatchers.IO) {
         val allEpisodes = getEpisodesByAnimeId.await(anime.id)
         val hasSeenEpisodes = allEpisodes.any { it.seen }
-        tracker.bind(item, hasSeenEpisodes)
+        val _ = tracker.bind(item, hasSeenEpisodes)
 
         var track = item.toDomainTrack(idRequired = false) ?: return@withContext
 
@@ -106,7 +106,7 @@ class AddTracks(
 
                         match?.let { track ->
                             track.anime_id = anime.id
-                            (service as Tracker).bind(track)
+                            val _ = (service as Tracker).bind(track)
                             upsertTrack.await(track.toDomainTrack(idRequired = false)!!)
 
                             when (anime.fetchType) {

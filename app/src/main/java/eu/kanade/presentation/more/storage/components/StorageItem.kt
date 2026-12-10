@@ -173,7 +173,7 @@ private fun ItemDeleteDialog(
                 Text(text = stringResource(AMMR.strings.delete_anime_confirm, anime.title))
 
                 LabeledCheckbox(
-                    label = stringResource(MR.strings.remove_from_library),
+                    label = stringResource(AMMR.strings.am_remove_from_library),
                     checked = removeFromLibrary,
                     onCheckedChange = { removeFromLibrary = it },
                 )

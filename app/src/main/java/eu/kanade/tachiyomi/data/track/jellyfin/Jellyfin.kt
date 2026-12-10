@@ -2,11 +2,15 @@
 package eu.kanade.tachiyomi.data.track.jellyfin
 
 import dev.icerock.moko.resources.StringResource
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
+import eu.kanade.tachiyomi.data.track.TrackerDependencies
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonPrimitive
@@ -18,17 +22,19 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.domain.track.model.Track as DomainTrack
 
-class Jellyfin(id: Long) : BaseTracker(id, "Jellyfin"), EnhancedTracker {
+@Inject
+@SingleIn(AppScope::class)
+class Jellyfin(
+    dependencies: TrackerDependencies,
+    private val json: Json,
+    private val sourceManager: SourceManager,
+) : BaseTracker(102L, "Jellyfin", dependencies), EnhancedTracker {
 
     companion object {
         const val UNSEEN = 1L
         const val WATCHING = 2L
         const val COMPLETED = 3L
     }
-
-    private val json: Json by lazy { appGraph.json }
-
-    private val sourceManager: SourceManager by lazy { appGraph.sourceManager }
 
     override val client by lazy {
         networkService.client.newBuilder()
@@ -86,7 +92,14 @@ class Jellyfin(id: Long) : BaseTracker(id, "Jellyfin"), EnhancedTracker {
         saveCredentials("user", "pass")
     }
 
-    override fun getAcceptedSources() = listOf("eu.kanade.tachiyomi.animeextension.all.jellyfin.Jellyfin")
+    override fun getAcceptedSources() = listOf(
+        1100359934660540567L, // Jellyfin (1) (versionId = 2)
+        5716273013801838310L, // Jellyfin (2) (versionId = 2)
+        7066619062139039107L, // Jellyfin (3) (versionId = 2)
+        8925551562887732093L, // Jellyfin (1) (versionId = 3)
+        7946973714091475038L, // Jellyfin (2) (versionId = 3)
+        5104944909146078015L, // Jellyfin (3) (versionId = 3)
+    )
 
     override suspend fun match(anime: Anime): TrackSearch? {
         val url = when {
