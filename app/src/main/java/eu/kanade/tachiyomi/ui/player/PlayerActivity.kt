@@ -79,6 +79,7 @@ import eu.kanade.tachiyomi.util.system.powerManager
 import eu.kanade.tachiyomi.util.system.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
+import `is`.xyz.mpv.MPVStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -334,6 +335,8 @@ class PlayerActivity : BaseActivity() {
             it.isActive = false
             it.release()
         }
+
+        MPVStream.unregisterStream("okhttp")
 
         if (noisyReceiver.initialized) {
             unregisterReceiver(noisyReceiver)
