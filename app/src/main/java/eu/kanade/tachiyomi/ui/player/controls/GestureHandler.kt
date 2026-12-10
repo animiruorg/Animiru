@@ -30,6 +30,7 @@ private enum class ActiveGesture {
     PanX,
     PanY,
     Transform,
+    Ignored,
 }
 
 enum class GesturePosition {
@@ -59,6 +60,8 @@ fun GestureHandler(
     zoomEnabled: Boolean,
     panEnabled: Boolean,
     longPressEnabled: Boolean,
+    volumeBrightnessEnabled: Boolean,
+    horizontalSeekEnabled: Boolean,
     areControlsLocked: Boolean,
     interactionSource: MutableInteractionSource,
     onGestureEvent: (GestureEvent) -> Unit,
@@ -69,7 +72,7 @@ fun GestureHandler(
         modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeGestures)
-            .pointerInput(areControlsLocked) {
+            .pointerInput(areControlsLocked, volumeBrightnessEnabled, horizontalSeekEnabled) {
                 val touchSlop = viewConfiguration.touchSlop
                 val doubleTapTimeout = viewConfiguration.doubleTapTimeoutMillis
                 var lastUpTime = 0L
@@ -139,11 +142,19 @@ fun GestureHandler(
                             longPressJob.cancel()
                             if (activeGesture == ActiveGesture.None) {
                                 activeGesture = if (abs(totalPanX) > abs(totalPanY)) {
-                                    onGestureEvent(GestureEvent.PanXChange(start = true))
-                                    ActiveGesture.PanX
+                                    if (horizontalSeekEnabled) {
+                                        onGestureEvent(GestureEvent.PanXChange(start = true))
+                                        ActiveGesture.PanX
+                                    } else {
+                                        ActiveGesture.Ignored
+                                    }
                                 } else {
-                                    onGestureEvent(GestureEvent.PanYChange(left = isLeft, start = true))
-                                    ActiveGesture.PanY
+                                    if (volumeBrightnessEnabled) {
+                                        onGestureEvent(GestureEvent.PanYChange(left = isLeft, start = true))
+                                        ActiveGesture.PanY
+                                    } else {
+                                        ActiveGesture.Ignored
+                                    }
                                 }
                             }
                         }
@@ -163,7 +174,7 @@ fun GestureHandler(
                             ActiveGesture.None -> {
                                 // Ignore
                             }
-                            ActiveGesture.Transform -> {
+                            ActiveGesture.Transform, ActiveGesture.Ignored -> {
                                 // Ignore
                             }
                         }
@@ -211,7 +222,7 @@ fun GestureHandler(
                         ActiveGesture.PanY -> {
                             onGestureEvent(GestureEvent.PanYChange(left = isLeft, start = false))
                         }
-                        ActiveGesture.Transform -> {}
+                        ActiveGesture.Transform, ActiveGesture.Ignored -> {}
                     }
 
                     lastUpTime = upTime

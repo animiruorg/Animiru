@@ -240,11 +240,15 @@ fun PlayerScreen(
             val zoomEnabled by gesturePreferences.gestureZoom.collectAsState()
             val panEnabled by gesturePreferences.gesturePan.collectAsState()
             val longPressEnabled by gesturePreferences.gestureLongPress.collectAsState()
+            val volumeBrightnessEnabled by gesturePreferences.gestureVolumeBrightness.collectAsState()
+            val horizontalSeekEnabled by gesturePreferences.gestureHorizontalSeek.collectAsState()
             GestureHandler(
                 modifier = Modifier.fillMaxSize(),
                 zoomEnabled = zoomEnabled,
                 panEnabled = panEnabled,
                 longPressEnabled = longPressEnabled,
+                volumeBrightnessEnabled = volumeBrightnessEnabled,
+                horizontalSeekEnabled = horizontalSeekEnabled,
                 areControlsLocked = uiData.isControlsLocked,
                 onGestureEvent = viewModel::handleGestureEvent,
                 interactionSource = interactionSource,
