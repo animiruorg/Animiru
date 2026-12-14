@@ -13,6 +13,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -242,7 +243,7 @@ fun PlayerControls(
 
             AnimatedVisibility(
                 visible = (
-                    uiData.controlsShown && (!uiData.isControlsLocked || playbackData.gestureSeekAmount != null)
+                    uiData.controlsShown || (!uiData.isControlsLocked || playbackData.gestureSeekAmount != null)
                     ) ||
                     (pausedForCache == true || (coreIdle == true && !playbackData.paused)) ||
                     uiData.isLoadingEpisode,
@@ -273,6 +274,7 @@ fun PlayerControls(
                     exit = fadeOut(playerControlsExitAnimationSpec()),
                 )
             }
+
             AnimatedVisibility(
                 visible = (uiData.controlsShown || uiData.seekBarShown) && !uiData.isControlsLocked,
                 enter = if (!uiData.reduceMotion) {
@@ -288,7 +290,11 @@ fun PlayerControls(
                     fadeOut(playerControlsExitAnimationSpec())
                 },
                 modifier = Modifier.constrainAs(seekbar) {
-                    bottom.linkTo(bottomLeftControls.top)
+                    if (uiData.seekBarShown && !uiData.controlsShown) {
+                        bottom.linkTo(parent.bottom, MaterialTheme.padding.small)
+                    } else {
+                        bottom.linkTo(bottomLeftControls.top)
+                    }
                 },
             ) {
                 SeekbarWithTimers(
@@ -432,50 +438,40 @@ fun PlayerControls(
                 )
             }
 
-            AnimatedVisibility(
-                visible = uiData.controlsShown && !uiData.isControlsLocked,
-                enter = if (!uiData.reduceMotion) {
-                    slideInHorizontally(playerControlsEnterAnimationSpec()) { it } +
-                        fadeIn(playerControlsEnterAnimationSpec())
-                } else {
-                    fadeIn(playerControlsEnterAnimationSpec())
-                },
-                exit = if (!uiData.reduceMotion) {
-                    slideOutHorizontally(playerControlsExitAnimationSpec()) { it } +
-                        fadeOut(playerControlsExitAnimationSpec())
-                } else {
-                    fadeOut(playerControlsExitAnimationSpec())
-                },
+            Box(
                 modifier = Modifier.constrainAs(bottomRightControls) {
                     bottom.linkTo(parent.bottom, MaterialTheme.padding.small)
                     end.linkTo(seekbar.end)
                 },
             ) {
-                BottomRightPlayerControls(
-                    castEnabled = uiData.enableCast,
-                    castLoading = stateData.isLoadingCasting,
-                    castError = stateData.isErrorCasting,
-                    isPipAvailable = stateData.isPipAvailable,
-                    onPipClick = { onPlayerEvent(PlayerEvent.EnterPip) },
-                    onScrenshotClick = { onPlayerEvent(PlayerEvent.SetSheet(Sheets.Screenshot)) },
-                    onAspectClick = { onPlayerEvent(PlayerEvent.ChangeAspect) },
-                )
+                AnimatedVisibility(
+                    visible = uiData.controlsShown && !uiData.isControlsLocked,
+                    enter = if (!uiData.reduceMotion) {
+                        slideInHorizontally(playerControlsEnterAnimationSpec()) { it } +
+                            fadeIn(playerControlsEnterAnimationSpec())
+                    } else {
+                        fadeIn(playerControlsEnterAnimationSpec())
+                    },
+                    exit = if (!uiData.reduceMotion) {
+                        slideOutHorizontally(playerControlsExitAnimationSpec()) { it } +
+                            fadeOut(playerControlsExitAnimationSpec())
+                    } else {
+                        fadeOut(playerControlsExitAnimationSpec())
+                    },
+                ) {
+                    BottomRightPlayerControls(
+                        castEnabled = uiData.enableCast,
+                        castLoading = stateData.isLoadingCasting,
+                        castError = stateData.isErrorCasting,
+                        isPipAvailable = stateData.isPipAvailable,
+                        onPipClick = { onPlayerEvent(PlayerEvent.EnterPip) },
+                        onScrenshotClick = { onPlayerEvent(PlayerEvent.SetSheet(Sheets.Screenshot)) },
+                        onAspectClick = { onPlayerEvent(PlayerEvent.ChangeAspect) },
+                    )
+                }
             }
 
-            AnimatedVisibility(
-                visible = uiData.controlsShown && !uiData.isControlsLocked,
-                enter = if (!uiData.reduceMotion) {
-                    slideInHorizontally(playerControlsEnterAnimationSpec()) { -it } +
-                        fadeIn(playerControlsEnterAnimationSpec())
-                } else {
-                    fadeIn(playerControlsEnterAnimationSpec())
-                },
-                exit = if (!uiData.reduceMotion) {
-                    slideOutHorizontally(playerControlsExitAnimationSpec()) { -it } +
-                        fadeOut(playerControlsExitAnimationSpec())
-                } else {
-                    fadeOut(playerControlsExitAnimationSpec())
-                },
+            Box(
                 modifier = Modifier.constrainAs(bottomLeftControls) {
                     if (isLandscape) {
                         bottom.linkTo(parent.bottom, MaterialTheme.padding.small)
@@ -488,15 +484,31 @@ fun PlayerControls(
                     width = Dimension.fillToConstraints
                 },
             ) {
-                BottomLeftPlayerControls(
-                    playbackSpeed = playbackSpeed ?: uiData.playerSpeedPref,
-                    showChapterIndicator = uiData.showChapterIndicator,
-                    currentChapter = stateData.currentChapter,
-                    onLockControls = { onPlayerEvent(PlayerEvent.LockControls(true)) },
-                    onCycleRotation = { onPlayerEvent(PlayerEvent.CycleRotation) },
-                    onPlaybackSpeedChange = { onPlayerEvent(PlayerEvent.ChangeSpeed(it)) },
-                    onOpenSheet = { onPlayerEvent(PlayerEvent.SetSheet(it)) },
-                )
+                AnimatedVisibility(
+                    visible = uiData.controlsShown && !uiData.isControlsLocked,
+                    enter = if (!uiData.reduceMotion) {
+                        slideInHorizontally(playerControlsEnterAnimationSpec()) { -it } +
+                            fadeIn(playerControlsEnterAnimationSpec())
+                    } else {
+                        fadeIn(playerControlsEnterAnimationSpec())
+                    },
+                    exit = if (!uiData.reduceMotion) {
+                        slideOutHorizontally(playerControlsExitAnimationSpec()) { -it } +
+                            fadeOut(playerControlsExitAnimationSpec())
+                    } else {
+                        fadeOut(playerControlsExitAnimationSpec())
+                    },
+                ) {
+                    BottomLeftPlayerControls(
+                        playbackSpeed = playbackSpeed ?: uiData.playerSpeedPref,
+                        showChapterIndicator = uiData.showChapterIndicator,
+                        currentChapter = stateData.currentChapter,
+                        onLockControls = { onPlayerEvent(PlayerEvent.LockControls(true)) },
+                        onCycleRotation = { onPlayerEvent(PlayerEvent.CycleRotation) },
+                        onPlaybackSpeedChange = { onPlayerEvent(PlayerEvent.ChangeSpeed(it)) },
+                        onOpenSheet = { onPlayerEvent(PlayerEvent.SetSheet(it)) },
+                    )
+                }
             }
 
             ThumbnailPreview(

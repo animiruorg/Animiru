@@ -30,6 +30,7 @@ private enum class ActiveGesture {
     PanX,
     PanY,
     Transform,
+    Disabled,
 }
 
 enum class GesturePosition {
@@ -59,8 +60,9 @@ fun GestureHandler(
     zoomEnabled: Boolean,
     panEnabled: Boolean,
     longPressEnabled: Boolean,
+    panYEnabled: Boolean,
+    panXEnabled: Boolean,
     areControlsLocked: Boolean,
-    interactionSource: MutableInteractionSource,
     onGestureEvent: (GestureEvent) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -69,7 +71,14 @@ fun GestureHandler(
         modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeGestures)
-            .pointerInput(areControlsLocked) {
+            .pointerInput(
+                areControlsLocked,
+                zoomEnabled,
+                panEnabled,
+                longPressEnabled,
+                panYEnabled,
+                panXEnabled,
+            ) {
                 val touchSlop = viewConfiguration.touchSlop
                 val doubleTapTimeout = viewConfiguration.doubleTapTimeoutMillis
                 var lastUpTime = 0L
@@ -91,7 +100,6 @@ fun GestureHandler(
                     var totalPanY = 0f
 
                     val startingX = down.position.x
-                    val startingY = down.position.y
 
                     val isLeft = startingX < size.width / 2
                     var activeGesture = ActiveGesture.None
@@ -115,20 +123,23 @@ fun GestureHandler(
 
                         val panChange = event.calculatePan()
                         if (pointerInputs.size > 1 &&
-                            (activeGesture == ActiveGesture.None || activeGesture == ActiveGesture.Transform) &&
-                            (zoomEnabled || panEnabled)
+                            (activeGesture == ActiveGesture.None || activeGesture == ActiveGesture.Transform)
                         ) {
                             longPressJob.cancel()
                             activeGesture = ActiveGesture.Transform
 
-                            val zoomChange = event.calculateZoom()
-                            if (zoomChange != 1f || panChange != Offset.Zero) {
-                                onGestureEvent(
-                                    GestureEvent.Transform(
-                                        if (zoomEnabled) zoomChange else 1f,
-                                        if (panEnabled) panChange else Offset.Zero,
-                                    ),
-                                )
+                            if (zoomEnabled || panEnabled) {
+                                val zoomChange = event.calculateZoom()
+                                if (zoomChange != 1f || panChange != Offset.Zero) {
+                                    onGestureEvent(
+                                        GestureEvent.Transform(
+                                            if (zoomEnabled) zoomChange else 1f,
+                                            if (panEnabled) panChange else Offset.Zero,
+                                        ),
+                                    )
+                                }
+                            } else {
+                                activeGesture = ActiveGesture.Disabled
                             }
                         }
 
@@ -139,11 +150,19 @@ fun GestureHandler(
                             longPressJob.cancel()
                             if (activeGesture == ActiveGesture.None) {
                                 activeGesture = if (abs(totalPanX) > abs(totalPanY)) {
-                                    onGestureEvent(GestureEvent.PanXChange(start = true))
-                                    ActiveGesture.PanX
+                                    if (panXEnabled) {
+                                        onGestureEvent(GestureEvent.PanXChange(start = true))
+                                        ActiveGesture.PanX
+                                    } else {
+                                        ActiveGesture.Disabled
+                                    }
                                 } else {
-                                    onGestureEvent(GestureEvent.PanYChange(left = isLeft, start = true))
-                                    ActiveGesture.PanY
+                                    if (panYEnabled) {
+                                        onGestureEvent(GestureEvent.PanYChange(left = isLeft, start = true))
+                                        ActiveGesture.PanY
+                                    } else {
+                                        ActiveGesture.Disabled
+                                    }
                                 }
                             }
                         }
@@ -164,6 +183,9 @@ fun GestureHandler(
                                 // Ignore
                             }
                             ActiveGesture.Transform -> {
+                                // Ignore
+                            }
+                            ActiveGesture.Disabled -> {
                                 // Ignore
                             }
                         }
@@ -212,6 +234,7 @@ fun GestureHandler(
                             onGestureEvent(GestureEvent.PanYChange(left = isLeft, start = false))
                         }
                         ActiveGesture.Transform -> {}
+                        ActiveGesture.Disabled -> {}
                     }
 
                     lastUpTime = upTime
