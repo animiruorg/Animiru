@@ -13,6 +13,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 ### Fixed
 - Fix downloads being removed even if "After watching automatically delete" is disabled ([@Secozzi](https://github.com/Secozzi)) ([#283](https://github.com/animiruorg/Animiru/pull/283))
+- Fix gesture settings not being respected ([@Secozzi](https://github.com/Secozzi)) ([#289](https://github.com/animiruorg/Animiru/pull/289))
+- Fix "Show seekbar when seeking" setting and always show delta on horizontal swipe ([@Secozzi](https://github.com/Secozzi)) ([#289](https://github.com/animiruorg/Animiru/pull/289))
 
 ### Other
 - Merge from mihon ([@Secozzi](https://github.com/Secozzi)) ([#287](https://github.com/animiruorg/Animiru/pull/287))
