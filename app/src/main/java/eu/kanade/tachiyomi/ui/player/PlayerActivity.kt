@@ -308,10 +308,8 @@ class PlayerActivity : BaseActivity() {
     private fun navigateUp() {
         if (isTaskRoot) {
             openAnimeScreen()
-            finish()
-        } else {
-            onBackPressedDispatcher.onBackPressed()
         }
+        finish()
     }
 
     private fun openAnimeScreen() {
