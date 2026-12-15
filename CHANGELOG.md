@@ -11,6 +11,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+### Removed
+- Remove mullvad dns over https option ([@Secozzi](https://github.com/Secozzi)) ([#290](https://github.com/animiruorg/Animiru/pull/290))
+
 ### Fixed
 - Fix downloads being removed even if "After watching automatically delete" is disabled ([@Secozzi](https://github.com/Secozzi)) ([#283](https://github.com/animiruorg/Animiru/pull/283))
 - Fix gesture settings not being respected ([@Secozzi](https://github.com/Secozzi)) ([#289](https://github.com/animiruorg/Animiru/pull/289))
