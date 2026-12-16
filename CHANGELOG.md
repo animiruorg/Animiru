@@ -11,6 +11,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+### Added
+- Added option to not show video over display corners ([@Secozzi](https://github.com/Secozzi)) ([#291](https://github.com/animiruorg/Animiru/pull/291))
+
 ### Removed
 - Remove mullvad dns over https option ([@Secozzi](https://github.com/Secozzi)) ([#290](https://github.com/animiruorg/Animiru/pull/290))
 
@@ -18,6 +21,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix downloads being removed even if "After watching automatically delete" is disabled ([@Secozzi](https://github.com/Secozzi)) ([#283](https://github.com/animiruorg/Animiru/pull/283))
 - Fix gesture settings not being respected ([@Secozzi](https://github.com/Secozzi)) ([#289](https://github.com/animiruorg/Animiru/pull/289))
 - Fix "Show seekbar when seeking" setting and always show delta on horizontal swipe ([@Secozzi](https://github.com/Secozzi)) ([#289](https://github.com/animiruorg/Animiru/pull/289))
+- Fix display over cutout not working ([@Secozzi](https://github.com/Secozzi)) ([#291](https://github.com/animiruorg/Animiru/pull/291))
 
 ### Other
 - Merge from mihon ([@Secozzi](https://github.com/Secozzi)) ([#287](https://github.com/animiruorg/Animiru/pull/287))

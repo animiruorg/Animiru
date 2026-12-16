@@ -39,16 +39,27 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Rational
 import android.view.KeyEvent
+import android.view.RoundedCorner
 import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -92,6 +103,8 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.util.collectAsState
+import kotlin.math.max
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
@@ -273,6 +286,11 @@ class PlayerActivity : BaseActivity() {
             .launchIn(lifecycleScope)
 
         setContent {
+            val insets = rememberCornerInsets()
+
+            val displayCutout by playerPreferences.displayCutouts.collectAsState()
+            val displayCorner by playerPreferences.displayCorners.collectAsState()
+
             TachiyomiTheme {
                 PlayerScreen(
                     viewModel = viewModel,
@@ -287,6 +305,9 @@ class PlayerActivity : BaseActivity() {
                     },
                     modifier = Modifier
                         .fillMaxSize()
+                        .background(Color.Black)
+                        .then(if (displayCutout) Modifier else Modifier.windowInsetsPadding(WindowInsets.displayCutout))
+                        .then(if (displayCorner) Modifier else Modifier.windowInsetsPadding(insets))
                         .onGloballyPositioned {
                             pipRect = run {
                                 val boundsInWindow = it.boundsInWindow()
@@ -321,6 +342,35 @@ class PlayerActivity : BaseActivity() {
                     addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 },
             )
+        }
+    }
+
+    @Composable
+    fun rememberCornerInsets(): WindowInsets {
+        val view = LocalView.current
+        val configuration = LocalConfiguration.current
+
+        return remember(view, configuration) {
+            val none = WindowInsets()
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@remember none
+            val insets = view.rootWindowInsets ?: return@remember none
+
+            val topLeft = insets.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)?.radius ?: 0
+            val topRight = insets.getRoundedCorner(RoundedCorner.POSITION_TOP_RIGHT)?.radius ?: 0
+            val bottomLeft = insets.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_LEFT)?.radius ?: 0
+            val bottomRight = insets.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_RIGHT)?.radius ?: 0
+
+            if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                WindowInsets(
+                    left = max(topLeft, bottomLeft),
+                    right = max(topRight, bottomRight),
+                )
+            } else {
+                WindowInsets(
+                    top = max(topLeft, topRight),
+                    bottom = max(bottomLeft, bottomRight),
+                )
+            }
         }
     }
 
@@ -397,11 +447,8 @@ class PlayerActivity : BaseActivity() {
         windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            window.attributes.layoutInDisplayCutoutMode = if (playerPreferences.playerFullscreen.get()) {
+            window.attributes.layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            } else {
-                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER
-            }
         }
 
         updateDiscordRPC(exitingPlayer = false)

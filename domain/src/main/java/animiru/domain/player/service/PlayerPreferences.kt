@@ -45,7 +45,8 @@ class PlayerPreferences(
 
     // Display
 
-    val playerFullscreen: Preference<Boolean> = preferenceStore.getBoolean("player_fullscreen", true)
+    val displayCutouts: Preference<Boolean> = preferenceStore.getBoolean("player_fullscreen", true)
+    val displayCorners: Preference<Boolean> = preferenceStore.getBoolean("player_display_corners", true)
     val hideControls: Preference<Boolean> = preferenceStore.getBoolean("player_hide_controls", false)
     val displayVolPer: Preference<Boolean> = preferenceStore.getBoolean("pref_display_vol_as_per", true)
     val showSystemStatusBar: Preference<Boolean> = preferenceStore.getBoolean("pref_show_system_status_bar", false)

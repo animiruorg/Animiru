@@ -124,7 +124,7 @@ fun PlayerScreen(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
+    Box(modifier = modifier.fillMaxSize()) {
         OrientationOverlay(
             orientation = playbackData.currentOrientation,
         )

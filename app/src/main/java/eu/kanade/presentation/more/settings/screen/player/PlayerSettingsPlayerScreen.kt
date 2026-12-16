@@ -148,7 +148,8 @@ object PlayerSettingsPlayerScreen : SearchableSettings {
 
     @Composable
     private fun getDisplayGroup(playerPreferences: PlayerPreferences): Preference.PreferenceGroup {
-        val fullScreen = playerPreferences.playerFullscreen
+        val displayCutouts = playerPreferences.displayCutouts
+        val displayCorners = playerPreferences.displayCorners
         val hideControls = playerPreferences.hideControls
         val displayVol = playerPreferences.displayVolPer
         val showSystemBar = playerPreferences.showSystemStatusBar
@@ -161,9 +162,14 @@ object PlayerSettingsPlayerScreen : SearchableSettings {
             title = stringResource(MR.strings.pref_category_display),
             preferenceItems = listOf(
                 Preference.PreferenceItem.SwitchPreference(
-                    preference = fullScreen,
+                    preference = displayCutouts,
                     title = stringResource(AYMR.strings.pref_player_fullscreen),
                     visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = displayCorners,
+                    title = stringResource(AMMR.strings.player_pref_display_corner),
+                    visible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = hideControls,
