@@ -69,7 +69,7 @@ fun MoreTab() {
     }
 
     // AM -->
-    ResultEffect<Unit>(resultKey = TopLevelRoute.More.reselectEventKey) {
+    ResultEffect<Unit>(resultKey = TopLevelRoute.More.reselectHoldEventKey) {
         navigator.openPlayerSettings(twoPane = isTabletUi)
     }
     // <-- AM
