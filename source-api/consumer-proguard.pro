@@ -19,6 +19,7 @@
 -keep class eu.kanade.tachiyomi.animesource.model.HttpServer$Companion { public protected *; }
 -keep class eu.kanade.tachiyomi.animesource.model.Hoster { public protected *; }
 -keep class eu.kanade.tachiyomi.animesource.model.Hoster$Companion { public protected *; }
+-keep class eu.kanade.tachiyomi.animesource.model.MPVStreamable { public protected *; }
 -keep class eu.kanade.tachiyomi.animesource.model.ThumbnailInfo { public protected *; }
 -keep class eu.kanade.tachiyomi.animesource.model.TileInfo { public protected *; }
 -keep class eu.kanade.tachiyomi.animesource.model.TimeStamp { public protected *; }
