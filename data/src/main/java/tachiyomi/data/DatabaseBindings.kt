@@ -100,6 +100,9 @@ object DatabaseBindings {
                 finish_dateAdapter = InstantColumnAdapter,
             ),
             // AM -->
+            airingAdapter = Airing.Adapter(
+                remote_airing_atAdapter = InstantColumnAdapter,
+            ),
             anime_relationAdapter = Anime_relation.Adapter(
                 last_fetched_atAdapter = InstantColumnAdapter,
             ),

@@ -21,10 +21,14 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 class MyAnimeList(
     dependencies: TrackerDependencies,
     private val json: Json,
-) : BaseTracker(1L, "MyAnimeList", dependencies),
+) : BaseTracker(TRACKER_ID, "MyAnimeList", dependencies),
     DeletableTracker {
 
     companion object {
+        // AM -->
+        const val TRACKER_ID = 1L
+        // <-- AM
+
         const val WATCHING = 1L
         const val COMPLETED = 2L
         const val ON_HOLD = 3L

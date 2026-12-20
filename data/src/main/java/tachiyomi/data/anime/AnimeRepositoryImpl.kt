@@ -10,9 +10,6 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.toLocalDateTime
 import logcat.LogPriority
 import tachiyomi.core.common.util.lang.toLong
 import tachiyomi.core.common.util.system.logcat
@@ -28,7 +25,6 @@ import tachiyomi.domain.anime.model.AnimeWithEpisodeCount
 import tachiyomi.domain.anime.repository.AnimeRepository
 import tachiyomi.domain.library.model.LibraryAnime
 import tachiyomi.domain.source.model.DeletableAnime
-import kotlin.time.Clock
 
 @Inject
 @SingleIn(AppScope::class)
@@ -97,26 +93,6 @@ class AnimeRepositoryImpl(
             remoteTitle = title,
             mapper = AnimeMapper::mapAnimeWithEpisodeCount,
         ).awaitAsList()
-    }
-
-    override suspend fun getUpcomingAnime(
-        statuses: Set<Long>,
-        excludedCategories: List<Long>,
-        includedCategories: List<Long>,
-    ): Flow<List<Anime>> {
-        val timeZone = TimeZone.currentSystemDefault()
-        val startOfDay = Clock.System.now().toLocalDateTime(timeZone).date.atStartOfDayIn(timeZone)
-        return database.animeQueries
-            .getUpcomingAnime(
-                startOfDay = startOfDay,
-                statuses = statuses,
-                includedEmpty = includedCategories.isEmpty(),
-                includedCategories = includedCategories,
-                excludedEmpty = excludedCategories.isEmpty(),
-                excludedCategories = excludedCategories,
-                AnimeMapper::mapAnime,
-            )
-            .subscribeToList()
     }
 
     override suspend fun resetViewerFlags(): Boolean {

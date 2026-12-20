@@ -42,9 +42,6 @@ data class GlobalSearchRoute(
 ) : NavKey
 
 @Serializable
-data object UpcomingRoute : NavKey
-
-@Serializable
 data class BrowseSourceRoute(
     val sourceId: Long,
     val listingQuery: String?,
@@ -148,6 +145,9 @@ data object WorkerInfoRoute : NavKey {
 }
 
 // AM -->
+@Serializable
+data object AiringRoute : NavKey
+
 @Serializable
 data class AnimeRelationRoute(val animeId: Long) : NavKey
 

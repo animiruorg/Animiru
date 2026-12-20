@@ -211,49 +211,6 @@ AND (
     OR A.id IN (SELECT anime_id FROM track_dupes)
 );
 
-getUpcomingAnime:
-SELECT
-    id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,
-    remote_genre, remote_status, remote_cover, remote_update_strategy, remote_memo,
-    remote_fetch_type, remote_season_number, remote_season_source_order, remote_background,
-    user_favorite_at, user_notes, user_player_flags, user_episode_flags, user_season_flags,
-    user_custom_artist, user_custom_author, user_custom_description, user_custom_genre,
-    user_custom_title, user_custom_status, state_episode_last_update, state_episode_next_update,
-    state_episode_fetch_interval, state_cover_last_modified, state_initialized,
-    state_parent_id, state_background_last_modified
-FROM anime
-WHERE state_episode_next_update >= :startOfDay
-AND user_favorite_at IS NOT NULL
-AND remote_status IN :statuses
-AND (
-    -- includedEmpty being true expresses "don't care" state and bypasses the membership filter
-    :includedEmpty
-    OR EXISTS (
-        SELECT 1 FROM anime_category
-        WHERE anime_category.anime_id = anime.id
-        AND anime_category.category_id IN :includedCategories
-    )
-    OR (0 IN :includedCategories AND NOT EXISTS (
-        SELECT 1 FROM anime_category WHERE anime_category.anime_id = anime.id)
-    )
-)
-AND (
-    -- excludedEmpty being true expresses "don't care" state and bypasses the membership filter
-    :excludedEmpty
-    OR (
-        NOT EXISTS (
-            SELECT 1 FROM anime_category
-            WHERE anime_category.anime_id = anime.id
-            AND anime_category.category_id IN :excludedCategories
-        )
-        AND (
-            0 NOT IN :excludedCategories
-            OR EXISTS (SELECT 1 FROM anime_category WHERE anime_category.anime_id = anime.id)
-        )
-    )
-)
-ORDER BY state_episode_next_update ASC;
-
 resetViewerFlags:
 UPDATE anime
 SET user_player_flags = 0

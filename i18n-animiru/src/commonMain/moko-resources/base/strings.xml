@@ -155,6 +155,18 @@
     <string name="library_group_updates_all_but_ungrouped">Launch global updates only for ungrouped, category updates for others</string>
     <string name="library_group_updates_all">Launch category updates all the time</string>
 
+    <!-- Airing -->
+    <string name="anilist_english">English</string>
+    <string name="anilist_romaji">Romaji</string>
+    <string name="anilist_native">Native</string>
+    <string name="airing_action">Airing</string>
+    <string name="airing_filter_library_only">Show library only</string>
+    <string name="airing_filter_hide_aired">Hide aired episodes</string>
+    <string name="airing_filter_show_adult">Show adult series</string>
+    <string name="airing_filter_title_pref">Preferred title language</string>
+    <string name="airing_item_airing_at">Ep %d airing at %s</string>
+    <string name="airing_item_airing_at_total">Ep %1$d/%2$d airing at %s</string>
+
     <!-- Player prefs - internal player -->
     <string name="player_pref_switch_on_failure">Switch video on loading failure</string>
     <string name="player_pref_display_corner">Show content in display corners</string>

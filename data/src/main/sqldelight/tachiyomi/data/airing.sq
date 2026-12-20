@@ -1,0 +1,50 @@
+-- AM -->
+import kotlin.Boolean;
+import kotlin.time.Instant;
+
+CREATE TABLE airing(
+    id INTEGER NOT NULL PRIMARY KEY,
+    remote_anilist_id TEXT NOT NULL,
+    remote_mal_id TEXT,
+    remote_title_english TEXT,
+    remote_title_romaji TEXT,
+    remote_title_native TEXT,
+    remote_cover TEXT,
+    remote_airing_at INTEGER AS Instant NOT NULL,
+    remote_airing_ep INTEGER NOT NULL,
+    remote_ep INTEGER,
+    remote_type TEXT,
+    remote_rating REAL,
+    remote_is_adult INTEGER AS Boolean NOT NULL,
+    UNIQUE(remote_anilist_id, remote_airing_at, remote_airing_ep)
+);
+-- <-- AM
+
+getAll:
+SELECT
+    remote_anilist_id, remote_mal_id, remote_title_english, remote_title_romaji,
+    remote_title_native, remote_cover, remote_airing_at, remote_airing_ep, remote_ep,
+    remote_type, remote_rating, remote_is_adult
+FROM airing;
+
+upsert:
+INSERT INTO airing(
+    remote_anilist_id, remote_mal_id, remote_title_english, remote_title_romaji,
+    remote_title_native, remote_cover, remote_airing_at, remote_airing_ep, remote_ep,
+    remote_type, remote_rating, remote_is_adult
+)
+VALUES (
+    :remoteAnilistId, :remoteMalId, :remoteTitleEnglish, :remoteTitleRomaji,
+    :remoteTitleNative, :remoteCover, :remoteAiringAt, :remoteAiringEp, :remoteEp,
+    :remoteType, :remoteRating, :remoteIsAdult
+)
+ON CONFLICT(remote_anilist_id, remote_airing_at, remote_airing_ep) DO UPDATE SET
+    remote_mal_id = excluded.remote_mal_id,
+    remote_title_english = excluded.remote_title_english,
+    remote_title_romaji = excluded.remote_title_romaji,
+    remote_title_native = excluded.remote_title_native,
+    remote_cover = excluded.remote_cover,
+    remote_ep = excluded.remote_ep,
+    remote_type = excluded.remote_type,
+    remote_rating = excluded.remote_rating,
+    remote_is_adult = excluded.remote_is_adult;

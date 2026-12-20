@@ -1,4 +1,4 @@
-package mihon.feature.upcoming.components.calendar
+package animiru.feature.airing.components.calendar
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,9 +15,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.datetime.LocalDate
@@ -29,6 +32,7 @@ private const val MAX_EVENTS = 3
 
 @Composable
 fun CalendarDay(
+    selected: Boolean,
     date: LocalDate,
     events: Int,
     onDayClick: () -> Unit,
@@ -39,11 +43,15 @@ fun CalendarDay(
     Box(
         modifier = modifier
             .then(
-                if (today == date) {
+                if (today == date || selected) {
                     Modifier.border(
                         border = BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.onBackground,
+                            width = if (selected) 2.dp else 1.dp,
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onBackground
+                            },
                         ),
                         shape = CircleShape,
                     )
@@ -56,6 +64,17 @@ fun CalendarDay(
             .circleLayout(),
         contentAlignment = Alignment.Center,
     ) {
+        if (events > 0) {
+            Text(
+                text = events.toString(),
+                fontSize = 8.sp,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.graphicsLayer {
+                    this.translationX = 12.dp.toPx()
+                    this.translationY = (-10).dp.toPx()
+                },
+            )
+        }
         Text(
             text = date.day.toString(),
             textAlign = TextAlign.Center,
@@ -93,4 +112,17 @@ private fun Modifier.circleLayout() = layout { measurable, constraints ->
             y = (newDiameter - currentHeight) / 2,
         )
     }
+}
+
+@Preview
+@Composable
+private fun CalendarDayPreview() {
+    val date = LocalDate(2026, 12, 19)
+    CalendarDay(
+        selected = true,
+        date = date,
+        events = 23,
+        onDayClick = { },
+        modifier = Modifier.size(50.dp),
+    )
 }

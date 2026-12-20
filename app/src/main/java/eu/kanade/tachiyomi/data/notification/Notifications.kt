@@ -102,6 +102,12 @@ object Notifications {
     // <-- AM (CAST)
 
     /**
+     * Notiication channel used for airing schedule updates
+     */
+    const val CHANNEL_AIRING_UPDATE = "airing_update_channel"
+    const val ID_AIRING_UPDATE = -1801
+
+    /**
      * Notification channel and ids used for extension updates.
      */
     private const val GROUP_APK_UPDATES = "group_apk_updates"

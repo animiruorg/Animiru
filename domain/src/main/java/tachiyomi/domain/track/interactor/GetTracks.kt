@@ -44,4 +44,10 @@ class GetTracks(
         }
     }
     // <-- AM (GROUPING)
+
+    // AM -->
+    fun subscribeAll(): Flow<List<Track>> {
+        return trackRepository.getTracksAsFlow()
+    }
+    // <-- AM
 }

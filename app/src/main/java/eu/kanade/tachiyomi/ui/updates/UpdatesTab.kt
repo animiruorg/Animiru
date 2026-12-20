@@ -25,11 +25,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
+import mihon.core.navigation.AiringRoute
 import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.DownloadQueueRoute
 import mihon.core.navigation.EpisodeOptionsDialogRoute
 import mihon.core.navigation.LocalNavigator
-import mihon.core.navigation.UpcomingRoute
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 
@@ -66,7 +66,9 @@ fun UpdatesTab() {
                 openEpisode(context, updateItem, altPlayer)
             }
         },
-        onCalendarClicked = { navigator.push(UpcomingRoute) },
+        // AM -->
+        onCalendarClicked = { navigator.push(AiringRoute) },
+        // <-- AM
         onFilterClicked = viewModel::showFilterDialog,
         hasActiveFilters = state.hasActiveFilters,
     )
