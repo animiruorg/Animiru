@@ -2,10 +2,13 @@ package animiru.domain.airing.repository
 
 import animiru.domain.airing.model.AniListAiringItem
 import kotlinx.coroutines.flow.Flow
+import kotlin.time.Instant
 
 interface AiringRepository {
 
-    suspend fun upsert(items: List<AniListAiringItem>)
+    suspend fun replaceAndInsertBefore(items: List<AniListAiringItem>, end: Instant)
+
+    suspend fun replaceAndInsertAfter(items: List<AniListAiringItem>, start: Instant)
 
     fun subscribe(): Flow<List<AniListAiringItem>>
 }

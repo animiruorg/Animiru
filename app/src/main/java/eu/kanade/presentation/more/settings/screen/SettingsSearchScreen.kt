@@ -332,6 +332,9 @@ private val playerSettingScreens = listOf(
 private val settingScreens = listOf(
     SettingsAppearanceScreen,
     SettingsLibraryScreen,
+    // AM -->
+    SettingsAiringScreen,
+    // <-- AM
     SettingsDownloadScreen,
     SettingsTrackingScreen,
     // AM (CONNECTION) -->

@@ -18,8 +18,35 @@ import kotlin.time.Instant
 class AiringRepositoryImpl(
     private val database: Database,
 ) : AiringRepository {
-    override suspend fun upsert(items: List<AniListAiringItem>) {
+
+    override suspend fun replaceAndInsertBefore(items: List<AniListAiringItem>, end: Instant) {
         database.transaction {
+            // Remove old entries and replace everything in fetched timespan
+            database.airingQueries.deleteBeforeTime(end)
+
+            items.forEach {
+                database.airingQueries.upsert(
+                    remoteAnilistId = it.remoteId,
+                    remoteMalId = it.remoteMalId,
+                    remoteTitleEnglish = it.remoteTitleEnglish,
+                    remoteTitleRomaji = it.remoteTitleRomaji,
+                    remoteTitleNative = it.remoteTitleNative,
+                    remoteCover = it.remoteCover,
+                    remoteAiringAt = it.remoteAiringAt,
+                    remoteAiringEp = it.remoteAiringEp,
+                    remoteEp = it.remoteEpisodes,
+                    remoteType = it.remoteType,
+                    remoteRating = it.remoteRating,
+                    remoteIsAdult = it.remoteIsAdult,
+                )
+            }
+        }
+    }
+
+    override suspend fun replaceAndInsertAfter(items: List<AniListAiringItem>, start: Instant) {
+        database.transaction {
+            database.airingQueries.deleteAfterTime(start)
+
             items.forEach {
                 database.airingQueries.upsert(
                     remoteAnilistId = it.remoteId,

@@ -6,6 +6,7 @@
     <string name="skipped_reason_not_started_anime">Skipped because no episodes are seen</string>
     <string name="action_select">Select</string>
     <string name="seasons">Seasons</string>
+    <string name="action_refresh">Refresh</string>
 
     <!-- Changed from aniyomi/mihon -->
     <string name="am.non_library_settings">All seen entries</string>
@@ -166,6 +167,12 @@
     <string name="airing_filter_title_pref">Preferred title language</string>
     <string name="airing_item_airing_at">Ep %d airing at %s</string>
     <string name="airing_item_airing_at_total">Ep %1$d/%2$d airing at %s</string>
+    <string name="airing_screen_updating">Updating calendar</string>
+    <string name="airing_screen_already_running">An update is already running</string>
+
+    <!-- Prefs - airing -->
+    <string name="pref_airing_header">Airing calendar</string>
+    <string name="pref_airing_summary">Automatic updates, restrictions</string>
 
     <!-- Player prefs - internal player -->
     <string name="player_pref_switch_on_failure">Switch video on loading failure</string>

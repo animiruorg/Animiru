@@ -37,6 +37,12 @@ class AnimeRepositoryImpl(
         return database.animeQueries.getAnimeById(id, AnimeMapper::mapAnime).awaitAsOne()
     }
 
+    // AM -->
+    override suspend fun getAnimeByIds(ids: List<Long>): List<Anime> {
+        return database.animeQueries.getAnimeByIds(ids, AnimeMapper::mapAnime).awaitAsList()
+    }
+    // <-- AM
+
     override fun getAnimeByIdAsFlow(id: Long): Flow<Anime> {
         return database.animeQueries.getAnimeById(id, AnimeMapper::mapAnime).subscribeToOne()
     }

@@ -27,6 +27,14 @@ SELECT
     remote_type, remote_rating, remote_is_adult
 FROM airing;
 
+deleteBeforeTime:
+DELETE FROM airing
+WHERE remote_airing_at < :time;
+
+deleteAfterTime:
+DELETE FROM airing
+WHERE remote_airing_at >= :time;
+
 upsert:
 INSERT INTO airing(
     remote_anilist_id, remote_mal_id, remote_title_english, remote_title_romaji,

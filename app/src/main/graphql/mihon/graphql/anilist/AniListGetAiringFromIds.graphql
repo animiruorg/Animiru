@@ -1,0 +1,37 @@
+query AniListGetAiringFromIds(
+  $start: Int!,
+  $end: Int!,
+  $page: Int!,
+  $ids: [Int!]!
+) {
+  Page(page: $page, perPage: 50) {
+    pageInfo {
+      hasNextPage
+    }
+    airingSchedules(
+      airingAt_greater: $start
+      airingAt_lesser: $end
+      sort: TIME
+      mediaId_in: $ids
+    ) {
+      airingAt
+      episode
+      media {
+        id
+        idMal
+        title {
+          english
+          romaji
+          native
+        }
+        coverImage {
+          large
+        }
+        episodes
+        format
+        weightedScore
+        isAdult
+      }
+    }
+  }
+}

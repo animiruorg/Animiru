@@ -13,6 +13,11 @@ import tachiyomi.core.common.preference.getEnum
 class AiringPreferences(
     preferenceStore: PreferenceStore,
 ) {
+    val autoUpdateInterval: Preference<Int> = preferenceStore.getInt(
+        "pref_airing_update_interval",
+        5,
+    )
+
     val autoUpdateDeviceRestrictions: Preference<Set<String>> = preferenceStore.getStringSet(
         "airing_update_restriction",
         setOf(),

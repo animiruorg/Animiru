@@ -8,19 +8,26 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import animiru.data.airing.AiringUpdateWorker
 import animiru.domain.airing.model.AniListTitle
-import com.apollographql.apollo.api.label
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
+import eu.kanade.tachiyomi.util.system.workManager
+import kotlinx.coroutines.launch
 import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.GlobalSearchRoute
 import mihon.core.navigation.LocalNavigator
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.animiru.AMMR
 import tachiyomi.presentation.core.components.CheckboxItem
@@ -31,7 +38,10 @@ import tachiyomi.presentation.core.util.collectAsState
 
 @Composable
 fun AiringScreen() {
+    val context = LocalContext.current
     val navigator = LocalNavigator.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     val viewModel = metroViewModel<AiringViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -62,6 +72,7 @@ fun AiringScreen() {
 
     AiringScreenContent(
         state = state,
+        snackbarHostState = snackbarHostState,
         navigateUp = { navigator.pop() },
         onSetSelectedYearMonth = viewModel::selectYearMonth,
         onClickDay = viewModel::selectDate,
@@ -73,6 +84,17 @@ fun AiringScreen() {
             }
         },
         onClickFilter = { viewModel.setDialog(AiringViewModel.Dialog.FilterSheet) },
+        onClickRefresh = {
+            scope.launch {
+                val started = AiringUpdateWorker.startNow(context.workManager)
+                val msgRes = if (started) {
+                    AMMR.strings.airing_screen_updating
+                } else {
+                    AMMR.strings.airing_screen_already_running
+                }
+                snackbarHostState.showSnackbar(context.stringResource(msgRes))
+            }
+        },
     )
 }
 

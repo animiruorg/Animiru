@@ -12,27 +12,47 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.WorkQuery
 import androidx.work.WorkerParameters
 import animiru.domain.airing.repository.AiringRepository
 import animiru.domain.airing.service.AiringPreferences
 import dev.zacsweers.metro.Inject
+import eu.kanade.tachiyomi.animesource.model.SAnime
+import eu.kanade.tachiyomi.data.track.anilist.Anilist
+import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList
 import eu.kanade.tachiyomi.util.system.isConnectedToWifi
 import eu.kanade.tachiyomi.util.system.isRunning
 import eu.kanade.tachiyomi.util.system.setForegroundSafely
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.atTime
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.app.di.appGraph
 import mihon.core.metro.metroGraph
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.anime.interactor.GetAnime
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.DEVICE_CHARGING
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.DEVICE_NETWORK_NOT_METERED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.DEVICE_ONLY_ON_WIFI
+import tachiyomi.domain.track.interactor.GetTracks
 import java.util.concurrent.TimeUnit
+import kotlin.time.Clock
 
 class AiringUpdateWorker(private val context: Context, workerParams: WorkerParameters) :
     CoroutineWorker(context, workerParams) {
@@ -46,6 +66,10 @@ class AiringUpdateWorker(private val context: Context, workerParams: WorkerParam
     @Inject private lateinit var airingRepository: AiringRepository
 
     @Inject private lateinit var airingService: AiringService
+
+    @Inject private lateinit var getTracks: GetTracks
+
+    @Inject private lateinit var getAnime: GetAnime
 
     override suspend fun doWork(): Result {
         graph.inject(this)
@@ -86,11 +110,71 @@ class AiringUpdateWorker(private val context: Context, workerParams: WorkerParam
 
     private suspend fun updateAiring() {
         notifier.showUpdateNotification()
-        val entries = airingService.getAiring()
 
-        airingRepository.upsert(entries)
+        val timeZone = TimeZone.currentSystemDefault()
+        val now = Clock.System.now()
+        val today = now.toLocalDateTime(timeZone).date
+
+        val start = today.minus(today.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
+            .atStartOfDayIn(timeZone)
+        val end = today.plus(31, DateTimeUnit.DAY)
+            .atTime(23, 59, 59)
+            .toInstant(timeZone)
+
+        val entries = airingService.getAiring(start, end)
+        currentCoroutineContext().ensureActive()
+
+        airingRepository.replaceAndInsertBefore(entries, end)
+
+        val alIds = entries.mapTo(HashSet()) { it.remoteId }
+        val malIds = entries.mapNotNullTo(HashSet()) { it.remoteMalId }
+
+        val (nonAlCalendar, nonMalCalendar) = getNonCalendarAiring(alIds, malIds)
+
+        val anilistIds = buildList {
+            addAll(nonAlCalendar)
+            addAll(airingService.mapMalIds(nonMalCalendar))
+        }
+            .distinct()
+
+        val nonCalendarEnd = today
+            .plus(6, DateTimeUnit.MONTH)
+            .atTime(23, 59, 59)
+            .toInstant(timeZone)
+        val nonCalendarEntries = airingService.getAiringFromIds(
+            start = end,
+            end = nonCalendarEnd,
+            anilistIds = anilistIds,
+        )
+        currentCoroutineContext().ensureActive()
+
+        airingRepository.replaceAndInsertAfter(nonCalendarEntries, end)
 
         notifier.cancelUpdateNotification()
+    }
+
+    // Return list of non-completed anime with anilist/mal ids not in airing calendar
+    private suspend fun getNonCalendarAiring(
+        alIds: HashSet<String>,
+        malIds: HashSet<String>,
+    ): Pair<List<String>, List<String>> {
+        val tracks = getTracks.await()
+            .filter {
+                when (it.trackerId) {
+                    Anilist.TRACKER_ID -> it.remoteId.toString() !in alIds
+                    MyAnimeList.TRACKER_ID -> it.remoteId.toString() !in malIds
+                    else -> false
+                }
+            }
+
+        val ongoingAnime = getAnime.awaitList(tracks.map { it.animeId })
+            .associate { it.id to (it.status.toInt() != SAnime.COMPLETED) }
+
+        val toUpdate = tracks.filter { ongoingAnime[it.animeId] ?: false }
+        return toUpdate
+            .filter { it.trackerId == Anilist.TRACKER_ID }
+            .map { it.remoteId.toString() } to
+            toUpdate.filter { it.trackerId == MyAnimeList.TRACKER_ID }.map { it.remoteId.toString() }
     }
 
     companion object {
@@ -98,48 +182,57 @@ class AiringUpdateWorker(private val context: Context, workerParams: WorkerParam
         private const val WORK_NAME_AUTO = "AiringUpdate-auto"
         private const val WORK_NAME_MANUAL = "AiringUpdate-manual"
 
-        fun setupTask(context: Context, interval: Int) {
+        fun setupTask(
+            context: Context,
+            prefInterval: Int? = null,
+        ) {
             val preferences = context.appGraph.airingPreferences
-            val restrictions = preferences.autoUpdateDeviceRestrictions.get()
-            val networkType = if (DEVICE_NETWORK_NOT_METERED in restrictions) {
-                NetworkType.UNMETERED
+            val interval = prefInterval ?: preferences.autoUpdateInterval.get()
+
+            if (interval > 0) {
+                val restrictions = preferences.autoUpdateDeviceRestrictions.get()
+                val networkType = if (DEVICE_NETWORK_NOT_METERED in restrictions) {
+                    NetworkType.UNMETERED
+                } else {
+                    NetworkType.CONNECTED
+                }
+                val networkRequest = NetworkRequest.Builder().apply {
+                    removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                    if (DEVICE_ONLY_ON_WIFI in restrictions) {
+                        addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    }
+                    if (DEVICE_NETWORK_NOT_METERED in restrictions) {
+                        addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+                    }
+                }
+                    .build()
+                val constraints = Constraints.Builder()
+                    // 'networkRequest' only applies to Android 9+, otherwise 'networkType' is used
+                    .setRequiredNetworkRequest(networkRequest, networkType)
+                    .setRequiresCharging(DEVICE_CHARGING in restrictions)
+                    .setRequiresBatteryNotLow(true)
+                    .build()
+
+                val request = PeriodicWorkRequestBuilder<AiringUpdateWorker>(
+                    interval.toLong(),
+                    TimeUnit.DAYS,
+                    10,
+                    TimeUnit.MINUTES,
+                )
+                    .addTag(TAG)
+                    .addTag(WORK_NAME_AUTO)
+                    .setConstraints(constraints)
+                    .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.MINUTES)
+                    .build()
+
+                context.workManager.enqueueUniquePeriodicWork(
+                    WORK_NAME_AUTO,
+                    ExistingPeriodicWorkPolicy.UPDATE,
+                    request,
+                )
             } else {
-                NetworkType.CONNECTED
+                context.workManager.cancelUniqueWork(WORK_NAME_AUTO)
             }
-            val networkRequest = NetworkRequest.Builder().apply {
-                removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
-                if (DEVICE_ONLY_ON_WIFI in restrictions) {
-                    addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-                }
-                if (DEVICE_NETWORK_NOT_METERED in restrictions) {
-                    addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-                }
-            }
-                .build()
-            val constraints = Constraints.Builder()
-                // 'networkRequest' only applies to Android 9+, otherwise 'networkType' is used
-                .setRequiredNetworkRequest(networkRequest, networkType)
-                .setRequiresCharging(DEVICE_CHARGING in restrictions)
-                .setRequiresBatteryNotLow(true)
-                .build()
-
-            val request = PeriodicWorkRequestBuilder<AiringUpdateWorker>(
-                interval.toLong(),
-                TimeUnit.DAYS,
-                10,
-                TimeUnit.MINUTES,
-            )
-                .addTag(TAG)
-                .addTag(WORK_NAME_AUTO)
-                .setConstraints(constraints)
-                .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.MINUTES)
-                .build()
-
-            context.workManager.enqueueUniquePeriodicWork(
-                WORK_NAME_AUTO,
-                ExistingPeriodicWorkPolicy.UPDATE,
-                request,
-            )
         }
 
         suspend fun startNow(
@@ -157,6 +250,23 @@ class AiringUpdateWorker(private val context: Context, workerParams: WorkerParam
             workManager.enqueueUniqueWork(WORK_NAME_MANUAL, ExistingWorkPolicy.KEEP, request)
 
             return true
+        }
+
+        suspend fun stop(context: Context) {
+            val wm = context.workManager
+            val workQuery = WorkQuery.Builder.fromTags(listOf(TAG))
+                .addStates(listOf(WorkInfo.State.RUNNING))
+                .build()
+            wm.getWorkInfosFlow(workQuery).first()
+                // Should only return one work but just in case
+                .forEach {
+                    wm.cancelWorkById(it.id)
+
+                    // Re-enqueue cancelled scheduled work
+                    if (it.tags.contains(WORK_NAME_AUTO)) {
+                        setupTask(context)
+                    }
+                }
         }
     }
 }

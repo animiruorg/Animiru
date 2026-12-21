@@ -5,6 +5,7 @@ import androidx.navigation3.runtime.NavKey
 import animiru.feature.airing.AiringScreen
 import eu.kanade.presentation.anime.EpisodeOptionsDialogScreen
 import eu.kanade.presentation.more.settings.screen.SettingsAdvancedScreen
+import eu.kanade.presentation.more.settings.screen.SettingsAiringScreen
 import eu.kanade.presentation.more.settings.screen.SettingsAppearanceScreen
 import eu.kanade.presentation.more.settings.screen.SettingsBrowseScreen
 import eu.kanade.presentation.more.settings.screen.SettingsConnectionScreen
@@ -259,6 +260,11 @@ fun EntryProviderScope<NavKey>.appEntries() {
     entry<SettingsLibraryScreen> {
         SettingsLibraryScreen.Content()
     }
+    // AM -->
+    entry<SettingsAiringScreen> {
+        SettingsAiringScreen.Content()
+    }
+    // <-- AM
     entry<SettingsSecurityScreen> {
         SettingsSecurityScreen.Content()
     }

@@ -34,6 +34,7 @@ import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.Navigator
 import mihon.core.navigation.SettingsSearchRoute
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.CalendarMonth
 import mihon.icons.materialsymbols.rounded.Code
 import mihon.icons.materialsymbols.rounded.CollectionsBookmark
 import mihon.icons.materialsymbols.rounded.Download
@@ -188,6 +189,14 @@ private val items = listOf(
         icon = MaterialSymbols.Rounded.CollectionsBookmark,
         screen = SettingsLibraryScreen,
     ),
+    // AM -->
+    Item(
+        titleRes = AMMR.strings.pref_airing_header,
+        subtitleRes = AMMR.strings.pref_airing_summary,
+        icon = MaterialSymbols.Rounded.CalendarMonth,
+        screen = SettingsAiringScreen,
+    ),
+    // <-- AM
     Item(
         titleRes = MR.strings.pref_category_downloads,
         subtitleRes = MR.strings.pref_downloads_summary,

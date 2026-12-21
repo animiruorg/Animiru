@@ -28,4 +28,10 @@
         <item quantity="one">%1$d entry</item>
         <item quantity="other">%1$d entries</item>
     </plurals>
+
+    <!-- Airing -->
+    <plurals name="airing_pref_updates">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
 </resources>

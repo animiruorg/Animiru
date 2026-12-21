@@ -11,17 +11,17 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontWeight
-import animiru.data.airing.AiringUpdateWorker
 import animiru.feature.airing.components.AiringRowItem
 import animiru.feature.airing.components.calendar.Calendar
 import eu.kanade.domain.ui.UiPreferences
@@ -29,8 +29,6 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.util.rememberIs24HourSystem
-import eu.kanade.tachiyomi.util.system.workManager
-import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
@@ -39,7 +37,6 @@ import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.Refresh
-import tachiyomi.data.Airing
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.animiru.AMMR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
@@ -52,11 +49,13 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun AiringScreenContent(
     state: AiringViewModel.State,
+    snackbarHostState: SnackbarHostState,
     navigateUp: () -> Unit,
     onSetSelectedYearMonth: (YearMonth) -> Unit,
     onClickDay: (LocalDate) -> Unit,
     onClickAiring: (AiringUIModel.Item) -> Unit,
     onClickFilter: () -> Unit,
+    onClickRefresh: () -> Unit,
 ) {
     val listState = rememberLazyListState()
 
@@ -90,8 +89,10 @@ fun AiringScreenContent(
                 navigateUp = navigateUp,
                 hasFilters = state.hasActiveFilters,
                 onClickFilter = onClickFilter,
+                onClickRefresh = onClickRefresh,
             )
         },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { paddingValues ->
         AiringScreenSmallImpl(
             timeFormatter = timeFormatter,
@@ -113,6 +114,7 @@ private fun AiringToolbar(
     navigateUp: () -> Unit,
     hasFilters: Boolean,
     onClickFilter: () -> Unit,
+    onClickRefresh: () -> Unit,
 ) {
     AppBar(
         title = stringResource(AMMR.strings.airing_action),
@@ -125,6 +127,11 @@ private fun AiringToolbar(
                         icon = MaterialSymbols.Rounded.FilterList,
                         iconTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current,
                         onClick = onClickFilter,
+                    ),
+                    AppBar.Action(
+                        title = stringResource(AMMR.strings.action_refresh),
+                        icon = MaterialSymbols.Rounded.Refresh,
+                        onClick = onClickRefresh,
                     ),
                 ),
             )

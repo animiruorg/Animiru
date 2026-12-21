@@ -14,6 +14,10 @@ interface AnimeRepository {
 
     suspend fun getAnimeById(id: Long): Anime
 
+    // AM -->
+    suspend fun getAnimeByIds(ids: List<Long>): List<Anime>
+    // <-- AM
+
     fun getAnimeByIdAsFlow(id: Long): Flow<Anime>
 
     suspend fun getAnimeByUrlAndSourceId(url: String, sourceId: Long): Anime?

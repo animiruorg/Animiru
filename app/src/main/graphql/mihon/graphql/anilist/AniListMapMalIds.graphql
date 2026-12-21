@@ -1,0 +1,7 @@
+query AniListMapMalIds($malIds: [Int!]!) {
+  Page(page: 1, perPage: 50) {
+    media(idMal_in: $malIds, type: ANIME) {
+      id
+    }
+  }
+}
