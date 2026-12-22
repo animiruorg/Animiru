@@ -139,9 +139,7 @@ fun UpdatesTab() {
 
     // AM -->
     ResultEffect<Unit>(resultKey = TopLevelRoute.Updates.reselectHoldEventKey) {
-        viewModel.getFirstUnseen()?.let {
-            openEpisode(context, it)
-        }
+        navigator.push(AiringRoute)
     }
 
     LaunchedEffect(Unit) {

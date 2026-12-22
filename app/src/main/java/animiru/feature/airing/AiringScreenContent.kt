@@ -37,9 +37,11 @@ import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.Refresh
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.animiru.AMMR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
+import tachiyomi.presentation.core.components.TwoPanelBox
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.active
@@ -94,18 +96,33 @@ fun AiringScreenContent(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { paddingValues ->
-        AiringScreenSmallImpl(
-            timeFormatter = timeFormatter,
-            listState = listState,
-            items = items,
-            events = state.events,
-            paddingValues = paddingValues,
-            selectedDate = state.selectedDate,
-            selectedYearMonth = state.selectedYearMonth,
-            onSetSelectedYearMonth = onSetSelectedYearMonth,
-            onClickDay = onClickDay,
-            onClickAiring = onClickAiring,
-        )
+        if (isTabletUi()) {
+            AiringScreenLargeImpl(
+                timeFormatter = timeFormatter,
+                listState = listState,
+                items = items,
+                events = state.events,
+                paddingValues = paddingValues,
+                selectedDate = state.selectedDate,
+                selectedYearMonth = state.selectedYearMonth,
+                onSetSelectedYearMonth = onSetSelectedYearMonth,
+                onClickDay = onClickDay,
+                onClickAiring = onClickAiring,
+            )
+        } else {
+            AiringScreenSmallImpl(
+                timeFormatter = timeFormatter,
+                listState = listState,
+                items = items,
+                events = state.events,
+                paddingValues = paddingValues,
+                selectedDate = state.selectedDate,
+                selectedYearMonth = state.selectedYearMonth,
+                onSetSelectedYearMonth = onSetSelectedYearMonth,
+                onClickDay = onClickDay,
+                onClickAiring = onClickAiring,
+            )
+        }
     }
 }
 
@@ -216,4 +233,61 @@ private fun AiringScreenSmallImpl(
             }
         }
     }
+}
+
+@Composable
+private fun AiringScreenLargeImpl(
+    timeFormatter: DateTimeFormatter,
+    listState: LazyListState,
+    items: List<AiringUIModel>,
+    events: Map<LocalDate, Int>,
+    paddingValues: PaddingValues,
+    selectedDate: LocalDate?,
+    selectedYearMonth: YearMonth,
+    onSetSelectedYearMonth: (YearMonth) -> Unit,
+    onClickDay: (LocalDate) -> Unit,
+    onClickAiring: (AiringUIModel.Item) -> Unit,
+) {
+    TwoPanelBox(
+        modifier = Modifier.padding(paddingValues),
+        startContent = {
+            Calendar(
+                selectedDate = selectedDate,
+                selectedYearMonth = selectedYearMonth,
+                events = events,
+                setSelectedYearMonth = onSetSelectedYearMonth,
+                onClickDay = onClickDay,
+            )
+        },
+        endContent = {
+            FastScrollLazyColumn(state = listState) {
+                items(
+                    items = items,
+                    key = { it.key },
+                    contentType = {
+                        when (it) {
+                            is AiringUIModel.Header -> "header"
+                            is AiringUIModel.Item -> "item"
+                        }
+                    },
+                ) { item ->
+                    when (item) {
+                        is AiringUIModel.Header -> {
+                            DateHeading(
+                                date = item.date,
+                                airingCount = item.airingCount,
+                            )
+                        }
+                        is AiringUIModel.Item -> {
+                            AiringRowItem(
+                                airing = item.airing,
+                                timeFormatter = timeFormatter,
+                                onClick = { onClickAiring(item) },
+                            )
+                        }
+                    }
+                }
+            }
+        },
+    )
 }
