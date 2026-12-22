@@ -1,20 +1,14 @@
 package eu.kanade.domain.anime.interactor
 
 import dev.zacsweers.metro.Inject
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import tachiyomi.domain.anime.interactor.FetchInterval
 import tachiyomi.domain.anime.model.Anime
 import tachiyomi.domain.anime.model.AnimeUpdate
 import tachiyomi.domain.anime.repository.AnimeRepository
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 @Inject
 class UpdateAnime(
     private val animeRepository: AnimeRepository,
-    private val fetchInterval: FetchInterval,
 ) {
 
     @IgnorableReturnValue
@@ -27,31 +21,15 @@ class UpdateAnime(
         return animeRepository.updateAll(animeUpdates)
     }
 
-    @IgnorableReturnValue
-    suspend fun awaitUpdateFetchInterval(
-        anime: Anime,
-        timeZone: TimeZone = TimeZone.currentSystemDefault(),
-        dateTime: LocalDateTime = Clock.System.now().toLocalDateTime(timeZone),
-        window: ClosedRange<Instant>? = fetchInterval.getWindow(dateTime.date, timeZone),
-    ): Boolean {
-        return animeRepository.update(
-            fetchInterval.withFetchInterval(anime, dateTime, timeZone, window),
-        )
-    }
-
     /**
-     * Updates the fetch interval and marks the episode list as changed in a single write.
+     * Marks the episode list as changed.
      */
     @IgnorableReturnValue
-    suspend fun awaitUpdateFetchIntervalAndLastUpdate(
+    suspend fun awaitUpdateLastUpdate(
         anime: Anime,
-        timeZone: TimeZone,
-        dateTime: LocalDateTime,
-        window: ClosedRange<Instant>?,
-        foundRelease: Boolean,
     ): Boolean {
         return animeRepository.update(
-            fetchInterval.withFetchInterval(anime, dateTime, timeZone, window, foundRelease).apply {
+            AnimeUpdate(anime.id) {
                 lastUpdate = Clock.System.now()
             },
         )

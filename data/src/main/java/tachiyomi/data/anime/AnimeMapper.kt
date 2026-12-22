@@ -45,7 +45,9 @@ object AnimeMapper {
         // <-- AM
         stateEpisodeLastUpdate: Instant?,
         stateEpisodeNextUpdate: Instant?,
-        stateEpisodeFetchInterval: Long,
+        // AM -->
+        stateEpisodeNextAiringEpisode: Double?,
+        // <-- AM
         stateCoverLastModified: Instant?,
         stateInitialized: Boolean,
         // AM -->
@@ -57,7 +59,9 @@ object AnimeMapper {
         source = sourceId,
         lastUpdate = stateEpisodeLastUpdate,
         nextUpdate = stateEpisodeNextUpdate,
-        fetchInterval = stateEpisodeFetchInterval.toInt(),
+        // AM -->
+        nextAiringEpisode = stateEpisodeNextAiringEpisode,
+        // <-- AM
         favoriteAt = userFavoriteAt,
         viewerFlags = userPlayerFlags,
         episodeFlags = userEpisodeFlags,
@@ -131,7 +135,9 @@ object AnimeMapper {
         // <-- AM
         stateEpisodeLastUpdate: Instant?,
         stateEpisodeNextUpdate: Instant?,
-        stateEpisodeFetchInterval: Long,
+        // AM -->
+        stateEpisodeNextAiringEpisode: Double?,
+        // <-- AM
         stateCoverLastModified: Instant?,
         stateInitialized: Boolean,
         // AM -->
@@ -148,6 +154,9 @@ object AnimeMapper {
         fillermarkCount: Double,
         // <-- AY
         categories: String,
+        // AM -->
+        latestEpisode: Double?,
+        // <-- AM
     ): LibraryAnime = LibraryAnime(
         anime = mapAnime(
             id = id,
@@ -183,7 +192,9 @@ object AnimeMapper {
             // <-- AM
             stateEpisodeLastUpdate = stateEpisodeLastUpdate,
             stateEpisodeNextUpdate = stateEpisodeNextUpdate,
-            stateEpisodeFetchInterval = stateEpisodeFetchInterval,
+            // AM -->
+            stateEpisodeNextAiringEpisode = stateEpisodeNextAiringEpisode,
+            // <-- AM
             stateCoverLastModified = stateCoverLastModified,
             stateInitialized = stateInitialized,
             // AM -->
@@ -201,6 +212,9 @@ object AnimeMapper {
         latestUpload = latestUpload,
         episodeFetchedAt = episodeFetchedAt,
         lastSeen = lastSeen,
+        // AM -->
+        latestEpisode = latestEpisode,
+        // <-- AM
     )
 
     fun mapAnimeWithEpisodeCount(
@@ -237,7 +251,9 @@ object AnimeMapper {
         // <-- AM
         stateEpisodeLastUpdate: Instant?,
         stateEpisodeNextUpdate: Instant?,
-        stateEpisodeFetchInterval: Long,
+        // AM -->
+        stateEpisodeNextAiringEpisode: Double?,
+        // <-- AM
         stateCoverLastModified: Instant?,
         stateInitialized: Boolean,
         // AM -->
@@ -282,7 +298,9 @@ object AnimeMapper {
             // <-- AM
             stateEpisodeLastUpdate = stateEpisodeLastUpdate,
             stateEpisodeNextUpdate = stateEpisodeNextUpdate,
-            stateEpisodeFetchInterval = stateEpisodeFetchInterval,
+            // AM -->
+            stateEpisodeNextAiringEpisode = stateEpisodeNextAiringEpisode,
+            // <-- AM
             stateCoverLastModified = stateCoverLastModified,
             stateInitialized = stateInitialized,
             // AM -->
@@ -328,7 +346,9 @@ object AnimeMapper {
         // <-- AM
         stateEpisodeLastUpdate: Instant?,
         stateEpisodeNextUpdate: Instant?,
-        stateEpisodeFetchInterval: Long,
+        // AM -->
+        stateEpisodeNextAiringEpisode: Double?,
+        // <-- AM
         stateCoverLastModified: Instant?,
         stateInitialized: Boolean,
         // AM -->
@@ -377,7 +397,9 @@ object AnimeMapper {
             // <-- AM
             stateEpisodeLastUpdate = stateEpisodeLastUpdate,
             stateEpisodeNextUpdate = stateEpisodeNextUpdate,
-            stateEpisodeFetchInterval = stateEpisodeFetchInterval,
+            // AM -->
+            stateEpisodeNextAiringEpisode = stateEpisodeNextAiringEpisode,
+            // <-- AM
             stateCoverLastModified = stateCoverLastModified,
             stateInitialized = stateInitialized,
             // AM -->
@@ -428,7 +450,9 @@ object AnimeMapper {
         // <-- AM
         stateEpisodeLastUpdate: Instant?,
         stateEpisodeNextUpdate: Instant?,
-        stateEpisodeFetchInterval: Long,
+        // AM -->
+        stateEpisodeNextAiringEpisode: Double?,
+        // <-- AM
         stateCoverLastModified: Instant?,
         stateInitialized: Boolean,
         // AM -->
@@ -470,7 +494,9 @@ object AnimeMapper {
         // <-- AM
         stateEpisodeLastUpdate = stateEpisodeLastUpdate,
         stateEpisodeNextUpdate = stateEpisodeNextUpdate,
-        stateEpisodeFetchInterval = stateEpisodeFetchInterval,
+        // AM -->
+        stateEpisodeNextAiringEpisode = stateEpisodeNextAiringEpisode,
+        // <-- AM
         stateCoverLastModified = stateCoverLastModified,
         stateInitialized = stateInitialized,
         // AM -->

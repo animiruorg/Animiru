@@ -16,9 +16,11 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkQuery
 import androidx.work.WorkerParameters
+import animiru.domain.airing.model.AniListAiringItem
 import animiru.domain.airing.repository.AiringRepository
 import animiru.domain.airing.service.AiringPreferences
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.anime.interactor.UpdateAnime
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.data.track.anilist.Anilist
 import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList
@@ -47,12 +49,15 @@ import mihon.app.di.appGraph
 import mihon.core.metro.metroGraph
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.anime.interactor.GetAnime
+import tachiyomi.domain.anime.model.AnimeUpdate
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.DEVICE_CHARGING
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.DEVICE_NETWORK_NOT_METERED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.DEVICE_ONLY_ON_WIFI
 import tachiyomi.domain.track.interactor.GetTracks
+import tachiyomi.domain.track.model.Track
 import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 class AiringUpdateWorker(private val context: Context, workerParams: WorkerParameters) :
     CoroutineWorker(context, workerParams) {
@@ -70,6 +75,8 @@ class AiringUpdateWorker(private val context: Context, workerParams: WorkerParam
     @Inject private lateinit var getTracks: GetTracks
 
     @Inject private lateinit var getAnime: GetAnime
+
+    @Inject private lateinit var updateAnime: UpdateAnime
 
     override suspend fun doWork(): Result {
         graph.inject(this)
@@ -126,10 +133,13 @@ class AiringUpdateWorker(private val context: Context, workerParams: WorkerParam
 
         airingRepository.replaceAndInsertBefore(entries, end)
 
+        val tracks = getTracks.await()
+            .filter { it.trackerId == Anilist.TRACKER_ID || it.trackerId == MyAnimeList.TRACKER_ID }
+
         val alIds = entries.mapTo(HashSet()) { it.remoteId }
         val malIds = entries.mapNotNullTo(HashSet()) { it.remoteMalId }
 
-        val (nonAlCalendar, nonMalCalendar) = getNonCalendarAiring(alIds, malIds)
+        val (nonAlCalendar, nonMalCalendar) = getNonCalendarAiring(tracks, alIds, malIds)
 
         val anilistIds = buildList {
             addAll(nonAlCalendar)
@@ -150,15 +160,18 @@ class AiringUpdateWorker(private val context: Context, workerParams: WorkerParam
 
         airingRepository.replaceAndInsertAfter(nonCalendarEntries, end)
 
+        updateNextUpdate(now, tracks, entries + nonCalendarEntries)
+
         notifier.cancelUpdateNotification()
     }
 
     // Return list of non-completed anime with anilist/mal ids not in airing calendar
     private suspend fun getNonCalendarAiring(
+        tracks: List<Track>,
         alIds: HashSet<String>,
         malIds: HashSet<String>,
     ): Pair<List<String>, List<String>> {
-        val tracks = getTracks.await()
+        val tracks = tracks
             .filter {
                 when (it.trackerId) {
                     Anilist.TRACKER_ID -> it.remoteId.toString() !in alIds
@@ -175,6 +188,34 @@ class AiringUpdateWorker(private val context: Context, workerParams: WorkerParam
             .filter { it.trackerId == Anilist.TRACKER_ID }
             .map { it.remoteId.toString() } to
             toUpdate.filter { it.trackerId == MyAnimeList.TRACKER_ID }.map { it.remoteId.toString() }
+    }
+
+    private suspend fun updateNextUpdate(
+        now: Instant,
+        tracks: List<Track>,
+        airing: List<AniListAiringItem>,
+    ) {
+        val updates = tracks.groupBy { it.animeId }.mapNotNull { (animeId, animeTracks) ->
+            val airingItems = airing.filter { a ->
+                animeTracks.any { t ->
+                    (t.trackerId == Anilist.TRACKER_ID && t.remoteId.toString() == a.remoteId) ||
+                        (t.trackerId == MyAnimeList.TRACKER_ID && t.remoteId.toString() == a.remoteMalId)
+                }
+            }
+
+            if (airingItems.isEmpty()) return@mapNotNull null
+
+            val next = airingItems
+                .firstOrNull { it.remoteAiringAt > now }
+                ?: return@mapNotNull null
+
+            AnimeUpdate(animeId) {
+                nextUpdate = next.remoteAiringAt
+                nextEpisodeAiring = next.remoteAiringEp.toDouble()
+            }
+        }
+
+        updateAnime.awaitAll(updates)
     }
 
     companion object {

@@ -29,7 +29,6 @@ import eu.kanade.presentation.anime.SeasonSettingsDialog
 import eu.kanade.presentation.anime.components.AnimeImagesDialog
 import eu.kanade.presentation.anime.components.DeleteEpisodesDialog
 import eu.kanade.presentation.anime.components.ScanlatorFilterDialog
-import eu.kanade.presentation.anime.components.SetIntervalDialog
 import eu.kanade.presentation.browse.components.RemoveAnimeDialog
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
@@ -175,7 +174,6 @@ fun AnimeScreen(
     AnimeScreen(
         state = successState,
         snackbarHostState = viewModel.snackbarHostState,
-        nextUpdate = successState.anime.expectedNextUpdate,
         isTabletUi = isTabletUi(),
         episodeSwipeStartAction = viewModel.episodeSwipeStartAction,
         episodeSwipeEndAction = viewModel.episodeSwipeEndAction,
@@ -265,9 +263,6 @@ fun AnimeScreen(
             // <-- AY
         },
         onEditCategoryClicked = viewModel::showChangeCategoryDialog.takeIf { successState.anime.favorite },
-        onEditFetchIntervalClicked = viewModel::showSetFetchIntervalDialog.takeIf {
-            successState.anime.favorite
-        },
         onMigrateClicked = {
             navigator.push(MigrationConfigRoute(successState.anime.id))
         }.takeIf { successState.anime.favorite },
@@ -483,15 +478,6 @@ fun AnimeScreen(
             } else {
                 LoadingScreen(Modifier.systemBarsPadding())
             }
-        }
-        is AnimeViewModel.Dialog.SetFetchInterval -> {
-            SetIntervalDialog(
-                interval = dialog.anime.fetchInterval,
-                nextUpdate = dialog.anime.expectedNextUpdate,
-                onDismissRequest = onDismissRequest,
-                onValueChanged = { interval: Int -> viewModel.setFetchInterval(dialog.anime, interval) }
-                    .takeIf { viewModel.isUpdateIntervalEnabled },
-            )
         }
         // AY -->
         AnimeViewModel.Dialog.ChangeAnimeSkipIntro -> {

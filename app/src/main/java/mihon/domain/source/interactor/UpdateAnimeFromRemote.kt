@@ -50,7 +50,6 @@ class UpdateAnimeFromRemote(
         updateDetails: Boolean = false,
         updateEpisodes: Boolean = false,
         manualFetch: Boolean = false,
-        fetchWindow: ClosedRange<Instant>? = null,
     ): Result<RemoteAnimeEpisodeUpdate> {
         val source = sourceManager.getOrStub(anime.source)
         return awaitEpisodesUpdate(
@@ -59,7 +58,6 @@ class UpdateAnimeFromRemote(
             updateDetails = updateDetails,
             updateEpisodes = updateEpisodes,
             manualFetch = manualFetch,
-            fetchWindow = fetchWindow,
         )
     }
 
@@ -69,7 +67,6 @@ class UpdateAnimeFromRemote(
         updateDetails: Boolean = false,
         updateEpisodes: Boolean = false,
         manualFetch: Boolean = false,
-        fetchWindow: ClosedRange<Instant>? = null,
     ): Result<RemoteAnimeEpisodeUpdate> = withContext(Dispatchers.IO) {
         try {
             val episodes = episodeRepository.getEpisodeByAnimeId(anime.id)
@@ -123,7 +120,6 @@ class UpdateAnimeFromRemote(
                 anime = anime,
                 source = source,
                 manualFetch = manualFetch,
-                fetchWindow = fetchWindow,
             )
             val updatedAnime = animeRepository.getAnimeById(anime.id)
             Result.success(RemoteAnimeEpisodeUpdate(anime = updatedAnime, newEpisodes = newEpisodes))
@@ -139,7 +135,6 @@ class UpdateAnimeFromRemote(
         updateDetails: Boolean = false,
         updateSeasons: Boolean = false,
         manualFetch: Boolean = false,
-        fetchWindow: ClosedRange<Instant>? = null,
     ): Result<RemoteAnimeSeasonUpdate> {
         val source = sourceManager.getOrStub(anime.source)
         return awaitSeasonsUpdate(
@@ -148,7 +143,6 @@ class UpdateAnimeFromRemote(
             updateDetails = updateDetails,
             updateSeasons = updateSeasons,
             manualFetch = manualFetch,
-            fetchWindow = fetchWindow,
         )
     }
 
@@ -158,7 +152,6 @@ class UpdateAnimeFromRemote(
         updateDetails: Boolean = false,
         updateSeasons: Boolean = false,
         manualFetch: Boolean = false,
-        fetchWindow: ClosedRange<Instant>? = null,
     ): Result<RemoteAnimeSeasonUpdate> = withContext(Dispatchers.IO) {
         try {
             val seasons = animeRepository.getAnimeSeasonsById(anime.id)
@@ -180,7 +173,6 @@ class UpdateAnimeFromRemote(
                 anime = anime,
                 source = source,
                 manualFetch = manualFetch,
-                fetchWindow = fetchWindow,
             )
             val updatedAnime = animeRepository.getAnimeById(anime.id)
             Result.success(RemoteAnimeSeasonUpdate(anime = updatedAnime, newSeasons = newSeasons))

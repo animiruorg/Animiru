@@ -139,15 +139,6 @@ private fun ColumnScope.FilterPage(
         state = filterCompleted,
         onClick = { viewModel.toggleFilter(LibraryPreferences::filterCompleted) },
     )
-    // TODO: re-enable when custom intervals are ready for stable
-    if ((!isReleaseBuildType) && LibraryPreferences.ANIME_OUTSIDE_RELEASE_PERIOD in autoUpdateAnimeRestrictions) {
-        val filterIntervalCustom by viewModel.libraryPreferences.filterIntervalCustom.collectAsState()
-        TriStateItem(
-            label = stringResource(MR.strings.action_filter_interval_custom),
-            state = filterIntervalCustom,
-            onClick = { viewModel.toggleFilter(LibraryPreferences::filterIntervalCustom) },
-        )
-    }
 
     val trackers by viewModel.trackersFlow.collectAsState()
     when (trackers.size) {

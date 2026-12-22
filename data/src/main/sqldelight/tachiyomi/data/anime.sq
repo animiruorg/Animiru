@@ -40,7 +40,9 @@ CREATE TABLE anime(
     -- <-- AM
     state_episode_last_update INTEGER AS Instant,
     state_episode_next_update INTEGER AS Instant,
-    state_episode_fetch_interval INTEGER NOT NULL,
+    -- AM -->
+    state_episode_next_episode_airing REAL,
+    -- <-- AM
     state_cover_last_modified INTEGER AS Instant,
     state_initialized INTEGER AS Boolean NOT NULL,
     -- AM -->
@@ -64,7 +66,7 @@ SELECT
     user_favorite_at, user_notes, user_player_flags, user_episode_flags, user_season_flags,
     user_custom_artist, user_custom_author, user_custom_description, user_custom_genre,
     user_custom_title, user_custom_status, state_episode_last_update, state_episode_next_update,
-    state_episode_fetch_interval, state_cover_last_modified, state_initialized,
+    state_episode_next_episode_airing, state_cover_last_modified, state_initialized,
     state_parent_id, state_background_last_modified
 FROM anime
 WHERE id = :id;
@@ -77,7 +79,7 @@ SELECT
     user_favorite_at, user_notes, user_player_flags, user_episode_flags, user_season_flags,
     user_custom_artist, user_custom_author, user_custom_description, user_custom_genre,
     user_custom_title, user_custom_status, state_episode_last_update, state_episode_next_update,
-    state_episode_fetch_interval, state_cover_last_modified, state_initialized,
+    state_episode_next_episode_airing, state_cover_last_modified, state_initialized,
     state_parent_id, state_background_last_modified
 FROM anime
 WHERE id IN :ids;
@@ -90,7 +92,7 @@ SELECT
     user_favorite_at, user_notes, user_player_flags, user_episode_flags, user_season_flags,
     user_custom_artist, user_custom_author, user_custom_description, user_custom_genre,
     user_custom_title, user_custom_status, state_episode_last_update, state_episode_next_update,
-    state_episode_fetch_interval, state_cover_last_modified, state_initialized,
+    state_episode_next_episode_airing, state_cover_last_modified, state_initialized,
     state_parent_id, state_background_last_modified
 FROM anime
 WHERE source_id = :sourceId
@@ -104,7 +106,7 @@ SELECT
     user_favorite_at, user_notes, user_player_flags, user_episode_flags, user_season_flags,
     user_custom_artist, user_custom_author, user_custom_description, user_custom_genre,
     user_custom_title, user_custom_status, state_episode_last_update, state_episode_next_update,
-    state_episode_fetch_interval, state_cover_last_modified, state_initialized,
+    state_episode_next_episode_airing, state_cover_last_modified, state_initialized,
     state_parent_id, state_background_last_modified
 FROM anime
 WHERE user_favorite_at IS NOT NULL;
@@ -117,7 +119,7 @@ SELECT
     user_favorite_at, user_notes, user_player_flags, user_episode_flags, user_season_flags,
     user_custom_artist, user_custom_author, user_custom_description, user_custom_genre,
     user_custom_title, user_custom_status, state_episode_last_update, state_episode_next_update,
-    state_episode_fetch_interval, state_cover_last_modified, state_initialized,
+    state_episode_next_episode_airing, state_cover_last_modified, state_initialized,
     state_parent_id, state_background_last_modified
 FROM anime
 WHERE user_favorite_at IS NULL
@@ -137,7 +139,7 @@ SELECT
     user_favorite_at, user_notes, user_player_flags, user_episode_flags, user_season_flags,
     user_custom_artist, user_custom_author, user_custom_description, user_custom_genre,
     user_custom_title, user_custom_status, state_episode_last_update, state_episode_next_update,
-    state_episode_fetch_interval, state_cover_last_modified, state_initialized,
+    state_episode_next_episode_airing, state_cover_last_modified, state_initialized,
     state_parent_id, state_background_last_modified
 FROM anime
 WHERE source_id = :sourceId;
@@ -150,7 +152,7 @@ SELECT
     user_favorite_at, user_notes, user_player_flags, user_episode_flags, user_season_flags,
     user_custom_artist, user_custom_author, user_custom_description, user_custom_genre,
     user_custom_title, user_custom_status, state_episode_last_update, state_episode_next_update,
-    state_episode_fetch_interval, state_cover_last_modified, state_initialized,
+    state_episode_next_episode_airing, state_cover_last_modified, state_initialized,
     state_parent_id, state_background_last_modified
 FROM anime
 WHERE user_favorite_at IS NULL
@@ -179,7 +181,7 @@ SELECT
     user_favorite_at, user_notes, user_player_flags, user_episode_flags, user_season_flags,
     user_custom_artist, user_custom_author, user_custom_description, user_custom_genre,
     user_custom_title, user_custom_status, state_episode_last_update, state_episode_next_update,
-    state_episode_fetch_interval, state_cover_last_modified, state_initialized,
+    state_episode_next_episode_airing, state_cover_last_modified, state_initialized,
     state_parent_id, state_background_last_modified
 FROM anime
 WHERE user_favorite_at IS NOT NULL
@@ -204,7 +206,7 @@ SELECT
     A.user_favorite_at, A.user_notes, A.user_player_flags, A.user_episode_flags, A.user_season_flags,
     A.user_custom_artist, A.user_custom_author, A.user_custom_description, A.user_custom_genre,
     A.user_custom_title, A.user_custom_status, A.state_episode_last_update, A.state_episode_next_update,
-    A.state_episode_fetch_interval, A.state_cover_last_modified, A.state_initialized,
+    A.state_episode_next_episode_airing, A.state_cover_last_modified, A.state_initialized,
     A.state_parent_id, A.state_background_last_modified,
     (
         SELECT count(*)
@@ -243,7 +245,7 @@ SELECT
     user_favorite_at, user_notes, user_player_flags, user_episode_flags, user_season_flags,
     user_custom_artist, user_custom_author, user_custom_description, user_custom_genre,
     user_custom_title, user_custom_status, state_episode_last_update, state_episode_next_update,
-    state_episode_fetch_interval, state_cover_last_modified, state_initialized,
+    state_episode_next_episode_airing, state_cover_last_modified, state_initialized,
     state_parent_id, state_background_last_modified
 FROM anime
 WHERE state_parent_id = :parentId;
@@ -273,8 +275,7 @@ INSERT INTO anime(
     user_favorite_at, user_notes, user_player_flags, user_episode_flags, user_season_flags,
     user_custom_artist, user_custom_author, user_custom_description, user_custom_genre,
     user_custom_title, user_custom_status, state_episode_last_update, state_episode_next_update,
-    state_episode_fetch_interval, state_cover_last_modified, state_initialized,
-    state_parent_id, state_background_last_modified
+    state_cover_last_modified, state_initialized, state_parent_id, state_background_last_modified
 )
 VALUES (
     :sourceId, :remoteUrl, :remoteTitle, :remoteAuthor, :remoteArtist, :remoteDescription,
@@ -283,8 +284,7 @@ VALUES (
     :userFavoriteAt, :userNotes, :userPlayerFlags, :userEpisodeFlags, :userSeasonFlags,
     :userCustomArtist, :userCustomAuthor, :userCustomDescription, :userCustomGenre,
     :userCustomTitle, :userCustomStatus, :stateEpisodeLastUpdate, :stateEpisodeNextUpdate,
-    :stateEpisodeFetchInterval, :stateCoverLastModified, :stateInitialized, :stateParentId,
-    :stateBackgroundLastModified
+    :stateCoverLastModified, :stateInitialized, :stateParentId, :stateBackgroundLastModified
 )
 RETURNING id;
 
@@ -300,7 +300,9 @@ UPDATE anime SET
     -- <-- AM
     state_episode_last_update = coalesce(:stateEpisodeLastUpdate, state_episode_last_update),
     state_episode_next_update = coalesce(:stateEpisodeNextUpdate, state_episode_next_update),
-    state_episode_fetch_interval = coalesce(:stateEpisodeFetchInterval, state_episode_fetch_interval),
+    -- AM -->
+    state_episode_next_episode_airing = coalesce(:stateEpisodeNextEpisodeAiring, state_episode_next_episode_airing),
+    -- <-- AM
     state_cover_last_modified = coalesce(:stateCoverLastModified, state_cover_last_modified),
     -- AM -->
     state_parent_id = CASE WHEN :stateParentIdSet THEN :stateParentId ELSE state_parent_id END,
@@ -339,6 +341,10 @@ UPDATE anime SET
     user_custom_status = coalesce(:userCustomStatus, user_custom_status),
     -- <-- AM
     state_episode_last_update = coalesce(:stateEpisodeLastUpdate, state_episode_last_update),
+    -- AM -->
+    state_episode_next_update = coalesce(:stateEpisodeNextUpdate, state_episode_next_update),
+    state_episode_next_episode_airing = coalesce(:stateEpisodeNextEpisodeAiring, state_episode_next_episode_airing),
+    -- <-- AM
     state_cover_last_modified = coalesce(:stateCoverLastModified, state_cover_last_modified),
     state_initialized = coalesce(:stateInitialized, state_initialized),
     -- AM -->
@@ -393,7 +399,7 @@ insertNetworkAnime {
         user_favorite_at, user_notes, user_player_flags, user_episode_flags, user_season_flags,
         user_custom_artist, user_custom_author, user_custom_description, user_custom_genre,
         user_custom_title, user_custom_status, state_episode_last_update, state_episode_next_update,
-        state_episode_fetch_interval, state_cover_last_modified, state_initialized,
+        state_episode_next_episode_airing, state_cover_last_modified, state_initialized,
         state_parent_id, state_background_last_modified
     )
     VALUES (
@@ -402,8 +408,8 @@ insertNetworkAnime {
         :remoteFetchType, :remoteSeasonNumber, :remoteSeasonSourceOrder, :remoteBackground,
         :userFavoriteAt, '', :userPlayerFlags, :userEpisodeFlags, :userSeasonFlags,
         NULL, NULL, NULL, NULL, NULL, NULL, :stateEpisodeLastUpdate, :stateEpisodeNextUpdate,
-        :stateEpisodeFetchInterval, :stateCoverLastModified, :stateInitialized, :stateParentId,
-        :stateBackgroundLastModified
+        NULL, :stateCoverLastModified, :stateInitialized,
+        :stateParentId, :stateBackgroundLastModified
     )
     ON CONFLICT(source_id, remote_url) DO UPDATE SET
         remote_title = CASE WHEN :updateTitle THEN excluded.remote_title ELSE remote_title END,
@@ -433,7 +439,7 @@ insertNetworkAnime {
         user_favorite_at, user_notes, user_player_flags, user_episode_flags, user_season_flags,
         user_custom_artist, user_custom_author, user_custom_description, user_custom_genre,
         user_custom_title, user_custom_status, state_episode_last_update, state_episode_next_update,
-        state_episode_fetch_interval, state_cover_last_modified, state_initialized,
+        state_episode_next_episode_airing, state_cover_last_modified, state_initialized,
         state_parent_id, state_background_last_modified
     FROM anime
     WHERE source_id = :sourceId

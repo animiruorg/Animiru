@@ -17,7 +17,6 @@ import tachiyomi.domain.season.interactor.ShouldUpdateDbSeason
 import tachiyomi.domain.season.service.SeasonRecognition
 import tachiyomi.source.local.isLocal
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 @Inject
 class SyncSeasonsWithSource(
@@ -31,15 +30,10 @@ class SyncSeasonsWithSource(
         anime: Anime,
         source: AnimeSource,
         manualFetch: Boolean = false,
-        fetchWindow: ClosedRange<Instant>? = null,
     ): List<Anime> {
         if (rawSourceSeasons.isEmpty() && !source.isLocal()) {
             throw NoSeasonsException()
         }
-
-        val timeZone = TimeZone.currentSystemDefault()
-        val now = Clock.System.now().toLocalDateTime(timeZone)
-        val nowInstant = now.toInstant(timeZone)
 
         val sourceSeasons = rawSourceSeasons
             .distinctBy { it.url }
@@ -106,26 +100,15 @@ class SyncSeasonsWithSource(
 
         // Return if there's nothing to add, delete, or update to avoid unnecessary db transactions.
         if (newSeasons.isEmpty() && removedSeasons.isEmpty() && updatedSeasons.isEmpty()) {
-            val isNextUpdateBeforeWindow = fetchWindow != null &&
-                anime.nextUpdate.let { it == null || it < fetchWindow.start }
-            if (manualFetch || anime.fetchInterval == 0 || isNextUpdateBeforeWindow) {
-                updateAnime.awaitUpdateFetchInterval(
-                    anime,
-                    timeZone,
-                    now,
-                    fetchWindow,
-                )
-            }
             return sourceSeasons
         }
 
-        val deletedSeasonNumbers = removedSeasons.map { it.anime.seasonNumber }
         val added = animeRepository.updateFromRemote(
             removedIds = removedSeasons.map { it.id },
             added = newSeasons,
             updated = updatedSeasons,
         )
-        updateAnime.awaitUpdateFetchIntervalAndLastUpdate(anime, timeZone, now, fetchWindow, false)
+        updateAnime.awaitUpdateLastUpdate(anime)
 
         return added
     }

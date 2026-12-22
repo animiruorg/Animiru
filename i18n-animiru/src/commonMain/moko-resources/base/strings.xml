@@ -170,6 +170,10 @@
     <string name="airing_screen_updating">Updating calendar</string>
     <string name="airing_screen_already_running">An update is already running</string>
 
+    <!-- Library -->
+    <string name="library_update_only_aired">Skip entries with unaired episode(s)</string>
+    <string name="skipped_reason_not_aired">Skipped because the next episode hasn't aired yet</string>
+
     <!-- Prefs - airing -->
     <string name="pref_airing_header">Airing calendar</string>
     <string name="pref_airing_summary">Automatic updates, restrictions</string>

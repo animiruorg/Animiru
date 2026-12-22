@@ -7,7 +7,11 @@ class AnimeUpdate(val id: Long, block: AnimeUpdate.() -> Unit) : PartialUpdate()
     var favoriteAt: Instant? by field(null)
     var lastUpdate: Instant? by field(null)
     var nextUpdate: Instant? by field(null)
-    var fetchInterval: Int? by field(null)
+
+    // AM -->
+    var nextEpisodeAiring: Double? by field(null)
+
+    // <-- AM
     var viewerFlags: Long? by field(null)
     var episodeFlags: Long? by field(null)
     var coverLastModified: Instant? by field(null)

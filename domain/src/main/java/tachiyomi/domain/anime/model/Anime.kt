@@ -24,7 +24,9 @@ data class Anime(
     val source: Long,
     val lastUpdate: Instant?,
     val nextUpdate: Instant?,
-    val fetchInterval: Int,
+    // AM -->
+    val nextAiringEpisode: Double?,
+    // <-- AM
     val favoriteAt: Instant?,
     val viewerFlags: Long,
     val episodeFlags: Long,
@@ -386,7 +388,9 @@ data class Anime(
             source = -1L,
             lastUpdate = null,
             nextUpdate = null,
-            fetchInterval = 0,
+            // AM -->
+            nextAiringEpisode = null,
+            // <-- AM
             favoriteAt = null,
             viewerFlags = 0L,
             episodeFlags = 0L,

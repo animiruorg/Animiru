@@ -48,7 +48,13 @@ SELECT
         WHEN 0 THEN coalesce(ASS.total_fillermarks, 0)
     END AS fillermarkCount,
     -- <-- AY
-    coalesce(AC.categories, '0') AS categories
+    coalesce(AC.categories, '0') AS categories,
+    -- AM -->
+    CASE A.remote_fetch_type
+        WHEN 1 THEN ES.latestEpisode
+        WHEN 0 THEN NULL
+    END AS latestEpisode
+    -- <-- AM
 FROM anime A
 -- AY -->
 LEFT JOIN episodestatsView AS ES
@@ -74,7 +80,7 @@ SELECT
     user_favorite_at, user_notes, user_player_flags, user_episode_flags, user_season_flags,
     user_custom_artist, user_custom_author, user_custom_description, user_custom_genre,
     user_custom_title, user_custom_status, state_episode_last_update, state_episode_next_update,
-    state_episode_fetch_interval, state_cover_last_modified, state_initialized,
+    state_episode_next_episode_airing, state_cover_last_modified, state_initialized,
     state_parent_id, state_background_last_modified, totalCount, seenCount, latestUpload,
-    episodeFetchedAt, lastSeen, bookmarkCount, fillermarkCount, categories
+    episodeFetchedAt, lastSeen, bookmarkCount, fillermarkCount, categories, latestEpisode
 FROM libraryView;

@@ -248,9 +248,6 @@ class AnimeViewModel(
     val episodeSwipeEndAction = libraryPreferences.swipeToStartAction.get()
     var autoTrackState = trackPreferences.autoUpdateTrackOnMarkSeen.get()
 
-    val isUpdateIntervalEnabled =
-        LibraryPreferences.ANIME_OUTSIDE_RELEASE_PERIOD in libraryPreferences.autoUpdateAnimeRestrictions.get()
-
     private val selectedPositions: Array<Int> = arrayOf(-1, -1) // first and last selected index in list
     private val selectedEpisodeIds = MutableStateFlow(emptySet<Long>())
 
@@ -807,20 +804,6 @@ class AnimeViewModel(
             dialog.value = Dialog.ChangeCategory(
                 anime = anime,
                 initialSelection = categories.mapAsCheckboxState { it.id in selection },
-            )
-        }
-    }
-
-    fun showSetFetchIntervalDialog() {
-        val anime = successState?.anime ?: return
-        dialog.value = Dialog.SetFetchInterval(anime)
-    }
-
-    fun setFetchInterval(anime: Anime, interval: Int) {
-        viewModelScope.launch {
-            updateAnime.awaitUpdateFetchInterval(
-                // Custom intervals are negative
-                anime.copy(fetchInterval = -interval),
             )
         }
     }
@@ -1834,7 +1817,6 @@ class AnimeViewModel(
         data class DeleteEpisodes(val episodes: List<Episode>) : Dialog
         data class DuplicateAnime(val anime: Anime, val duplicates: List<AnimeWithEpisodeCount>) : Dialog
         data class Migrate(val target: Anime, val current: Anime) : Dialog
-        data class SetFetchInterval(val anime: Anime) : Dialog
         data object RemoveFromLibrary : Dialog
 
         // AM (CUSTOM_INFORMATION) -->

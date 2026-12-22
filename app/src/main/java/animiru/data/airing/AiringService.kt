@@ -218,7 +218,7 @@ class AiringService(
 
     companion object {
         private const val ANILIST_PAGE_LIMIT = 50
-        private const val PAGE_LIMIT = 3
+        private const val PAGE_LIMIT = 16
         private const val ID_MAPPING_PAGE_LIMIT = 3
     }
 }

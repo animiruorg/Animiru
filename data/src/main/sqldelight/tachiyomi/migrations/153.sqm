@@ -1,0 +1,5 @@
+ALTER TABLE anime DROP COLUMN state_episode_fetch_interval;
+ALTER TABLE anime ADD COLUMN state_episode_next_episode_airing REAL;
+
+UPDATE anime
+SET state_episode_next_update = NULL;

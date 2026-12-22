@@ -44,8 +44,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import logcat.LogPriority
 import mihon.app.di.AppGraph
 import mihon.app.di.appGraph
@@ -56,7 +54,6 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.system.createFileInCacheDir
 import tachiyomi.core.common.util.system.logcat
-import tachiyomi.domain.anime.interactor.FetchInterval
 import tachiyomi.domain.anime.interactor.GetAnime
 import tachiyomi.domain.anime.interactor.GetLibraryAnime
 import tachiyomi.domain.anime.model.Anime
@@ -67,10 +64,10 @@ import tachiyomi.domain.library.model.GroupLibraryMode
 import tachiyomi.domain.library.model.LibraryAnime
 import tachiyomi.domain.library.model.LibraryGroup
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.library.service.LibraryPreferences.Companion.ANIME_AIRED_EP
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ANIME_HAS_UNSEEN
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ANIME_NON_COMPLETED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.ANIME_NON_SEEN
-import tachiyomi.domain.library.service.LibraryPreferences.Companion.ANIME_OUTSIDE_RELEASE_PERIOD
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.DEVICE_CHARGING
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.DEVICE_NETWORK_NOT_METERED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.DEVICE_ONLY_ON_WIFI
@@ -88,8 +85,8 @@ import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.plusAssign
+import kotlin.math.abs
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 @OptIn(ExperimentalAtomicApi::class)
 class LibraryUpdateWorker(private val context: Context, workerParams: WorkerParameters) :
@@ -106,8 +103,6 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
     @Inject private lateinit var getLibraryAnime: GetLibraryAnime
 
     @Inject private lateinit var getAnime: GetAnime
-
-    @Inject private lateinit var fetchInterval: FetchInterval
 
     @Inject private lateinit var filterEpisodesForDownload: FilterEpisodesForDownload
 
@@ -199,6 +194,10 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
     ) {
         val libraryAnime = getLibraryAnime.await()
 
+        // AM -->
+        val now = Clock.System.now()
+        // <-- AM
+
         // AM (GROUPING) -->
         val groupLibraryUpdateType = libraryPreferences.groupLibraryUpdateType.get()
 
@@ -274,11 +273,6 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
 
         val restrictions = libraryPreferences.autoUpdateAnimeRestrictions.get()
         val skippedUpdates = mutableListOf<Pair<Anime, String?>>()
-        val timeZone = TimeZone.currentSystemDefault()
-        val fetchWindowUpperBound = fetchInterval.getWindow(
-            Clock.System.now().toLocalDateTime(timeZone).date,
-            timeZone,
-        ).endInclusive
 
         animeToUpdate = lastToUpdateWithSeasons
             .filter {
@@ -309,10 +303,15 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                         false
                     }
 
-                    ANIME_OUTSIDE_RELEASE_PERIOD in restrictions &&
-                        it.anime.nextUpdate.let { next -> next != null && next > fetchWindowUpperBound } -> {
+                    ANIME_AIRED_EP in restrictions && it.anime.nextUpdate.let { next ->
+                        next != null && next > now
+                    } && it.anime.nextAiringEpisode.let { next ->
+                        next != null && it.latestEpisode.let { ep ->
+                            ep != null && abs(next - (ep + 1.0)) < 0.001
+                        }
+                    } -> {
                         skippedUpdates.add(
-                            it.anime to context.stringResource(MR.strings.skipped_reason_not_in_release_period),
+                            it.anime to context.stringResource(AMMR.strings.skipped_reason_not_aired),
                         )
                         false
                     }
@@ -350,8 +349,6 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
         val newUpdates = CopyOnWriteArrayList<Pair<Anime, Array<Episode>>>()
         val failedUpdates = CopyOnWriteArrayList<Pair<Anime, String?>>()
         val hasDownloads = AtomicBoolean(false)
-        val timeZone = TimeZone.currentSystemDefault()
-        val fetchWindow = fetchInterval.getWindow(Clock.System.now().toLocalDateTime(timeZone).date, timeZone)
         val updateDetails = libraryPreferences.autoUpdateMetadata.get()
 
         coroutineScope {
@@ -377,7 +374,7 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                                     anime,
                                 ) {
                                     try {
-                                        val newEpisodes = updateAnime(anime, updateDetails, fetchWindow)
+                                        val newEpisodes = updateAnime(anime, updateDetails)
                                             .sortedByDescending { it.sourceOrder }
 
                                         if (newEpisodes.isNotEmpty()) {
@@ -450,7 +447,6 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
     private suspend fun updateAnime(
         anime: Anime,
         updateDetails: Boolean,
-        fetchWindow: ClosedRange<Instant>,
     ): List<Episode> {
         val source = sourceManager.getOrStub(anime.source)
 
@@ -459,7 +455,6 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
             anime = anime,
             updateDetails = updateDetails,
             updateEpisodes = true,
-            fetchWindow = fetchWindow,
         )
             .getOrThrow()
 

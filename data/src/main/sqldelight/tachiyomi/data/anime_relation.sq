@@ -25,9 +25,8 @@ SELECT
     A.user_favorite_at, A.user_notes, A.user_player_flags, A.user_episode_flags, A.user_season_flags,
     A.user_custom_artist, A.user_custom_author, A.user_custom_description, A.user_custom_genre,
     A.user_custom_title, A.user_custom_status, A.state_episode_last_update, A.state_episode_next_update,
-    A.state_episode_fetch_interval, A.state_cover_last_modified, A.state_initialized,
-    A.state_parent_id, A.state_background_last_modified,
-    R.name
+    A.state_episode_next_episode_airing, A.state_cover_last_modified, A.state_initialized,
+    A.state_parent_id, A.state_background_last_modified, R.name
 FROM anime_relation AS R
 JOIN anime AS A
 ON A.id = R.related_anime_id

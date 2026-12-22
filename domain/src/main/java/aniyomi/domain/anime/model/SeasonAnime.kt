@@ -41,6 +41,7 @@ data class SeasonAnime(
             latestUpload = latestUpload,
             episodeFetchedAt = fetchedAt,
             lastSeen = lastSeen,
+            latestEpisode = 0.0,
         )
     }
 }

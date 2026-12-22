@@ -24,7 +24,6 @@ enum class AnimeField(vararg val aliases: String, val fieldOnly: Boolean = false
 enum class ComparisonField(vararg val aliases: String) {
     ID("id"),
     DATE_ADDED("added"),
-    FETCH_INTERVAL("fetchinterval", "fi"),
     NEXT_UPDATE("nextupdate", "nu"),
     UNSEEN("unseen"),
     SEEN("seen"),
