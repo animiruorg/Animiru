@@ -169,6 +169,9 @@
     <string name="airing_item_airing_at_total">Ep %1$d/%2$d airing at %s</string>
     <string name="airing_screen_updating">Updating calendar</string>
     <string name="airing_screen_already_running">An update is already running</string>
+    <string name="airing_notifier_update_title">Updating airing calendar</string>
+    <string name="airing_notifier_title">Airing calendar</string>
+    <string name="airing_notifier_unknown_error">Could not fetch airing calendar due to unexpected error</string>
 
     <!-- Library -->
     <string name="library_update_only_aired">Skip entries with unaired episode(s)</string>

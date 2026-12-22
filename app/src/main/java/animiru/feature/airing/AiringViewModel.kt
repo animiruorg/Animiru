@@ -1,10 +1,13 @@
 package animiru.feature.airing
 
+import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.util.fastMap
 import androidx.compose.ui.util.fastMapIndexedNotNull
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.WorkInfo
+import animiru.data.airing.AiringUpdateWorker
 import animiru.domain.airing.model.AiringItem
 import animiru.domain.airing.model.AniListAiringItem
 import animiru.domain.airing.model.AniListTitle
@@ -18,6 +21,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.core.util.insertSeparatorsReversed
 import eu.kanade.tachiyomi.data.track.anilist.Anilist
 import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList
+import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.WhileSubscribed
@@ -42,6 +46,7 @@ import kotlin.time.Duration.Companion.seconds
 @ViewModelKey
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class AiringViewModel(
+    private val context: Context,
     private val airingRepository: AiringRepository,
     private val getAnime: GetAnime,
     private val getTracks: GetTracks,
@@ -53,6 +58,16 @@ class AiringViewModel(
     val showAdult = airingPreferences.displayAdult
     val titlePref = airingPreferences.displayTitlePref
     val showType = airingPreferences.prefTypes
+
+    val progress = context.workManager
+        .getWorkInfosByTagFlow(AiringUpdateWorker.TAG)
+        .map { workInfo ->
+            workInfo.firstOrNull { it.state == WorkInfo.State.RUNNING }?.let { worker ->
+                worker.progress.getDouble(AiringUpdateWorker.PROGRESS, 0.0)
+            }
+        }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
     private val timeZone = TimeZone.currentSystemDefault()
 

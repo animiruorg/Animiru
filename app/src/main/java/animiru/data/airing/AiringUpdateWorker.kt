@@ -16,6 +16,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkQuery
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import animiru.domain.airing.model.AniListAiringItem
 import animiru.domain.airing.repository.AiringRepository
 import animiru.domain.airing.service.AiringPreferences
@@ -106,6 +107,7 @@ class AiringUpdateWorker(private val context: Context, workerParams: WorkerParam
                     // Assume success although cancelled
                     Result.success()
                 } else {
+                    notifier.showError(e.message)
                     logcat(LogPriority.ERROR, e)
                     Result.failure()
                 }
@@ -115,8 +117,31 @@ class AiringUpdateWorker(private val context: Context, workerParams: WorkerParam
         }
     }
 
+    private var progress = 0
+    private val totalProgress = 2 * AiringService.PAGE_LIMIT + AiringService.ID_MAPPING_PAGE_LIMIT
+
+    private suspend fun resetProgress() {
+        progress = 0
+        reportProgress()
+    }
+
+    private suspend fun addProgress() {
+        progress += 1
+        reportProgress()
+    }
+
+    private suspend fun setProgress(value: Int) {
+        progress = value
+        reportProgress()
+    }
+
+    private suspend fun reportProgress() {
+        setProgress(workDataOf(PROGRESS to (progress.toDouble() / totalProgress.toDouble())))
+        notifier.showUpdateNotification(progress, totalProgress)
+    }
+
     private suspend fun updateAiring() {
-        notifier.showUpdateNotification()
+        resetProgress()
 
         val timeZone = TimeZone.currentSystemDefault()
         val now = Clock.System.now()
@@ -128,9 +153,14 @@ class AiringUpdateWorker(private val context: Context, workerParams: WorkerParam
             .atTime(23, 59, 59)
             .toInstant(timeZone)
 
-        val entries = airingService.getAiring(start, end)
+        val entries = airingService.getAiring(
+            start = start,
+            end = end,
+            onPageComplete = { addProgress() },
+        )
         currentCoroutineContext().ensureActive()
 
+        setProgress(CALENDAR_PROGRESS)
         airingRepository.replaceAndInsertBefore(entries, end)
 
         val tracks = getTracks.await()
@@ -143,9 +173,16 @@ class AiringUpdateWorker(private val context: Context, workerParams: WorkerParam
 
         val anilistIds = buildList {
             addAll(nonAlCalendar)
-            addAll(airingService.mapMalIds(nonMalCalendar))
+            addAll(
+                airingService.mapMalIds(
+                    malIds = nonMalCalendar,
+                    onPageComplete = { addProgress() },
+                ),
+            )
         }
             .distinct()
+
+        setProgress(MAPPING_PROGRESS)
 
         val nonCalendarEnd = today
             .plus(6, DateTimeUnit.MONTH)
@@ -155,8 +192,11 @@ class AiringUpdateWorker(private val context: Context, workerParams: WorkerParam
             start = end,
             end = nonCalendarEnd,
             anilistIds = anilistIds,
+            onPageComplete = { addProgress() },
         )
         currentCoroutineContext().ensureActive()
+
+        setProgress(NON_CALENDAR_PROGRESS)
 
         airingRepository.replaceAndInsertAfter(nonCalendarEntries, end)
 
@@ -219,9 +259,13 @@ class AiringUpdateWorker(private val context: Context, workerParams: WorkerParam
     }
 
     companion object {
-        private const val TAG = "AiringUpdate"
+        const val PROGRESS = "AiringUpdateProgress"
+        const val TAG = "AiringUpdate"
         private const val WORK_NAME_AUTO = "AiringUpdate-auto"
         private const val WORK_NAME_MANUAL = "AiringUpdate-manual"
+        private const val CALENDAR_PROGRESS = AiringService.PAGE_LIMIT
+        private const val MAPPING_PROGRESS = CALENDAR_PROGRESS + AiringService.ID_MAPPING_PAGE_LIMIT
+        private const val NON_CALENDAR_PROGRESS = MAPPING_PROGRESS + AiringService.PAGE_LIMIT
 
         fun setupTask(
             context: Context,

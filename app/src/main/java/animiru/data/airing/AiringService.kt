@@ -30,14 +30,13 @@ class AiringService(
             .serverUrl("https://graphql.anilist.co")
             .okHttpClient(anilistClient)
             .dispatcher(Dispatchers.IO)
-            // required to log the error body in dataOrElse, which also properly closes it
-            .httpExposeErrorBody(true)
             .build()
     }
 
     suspend fun getAiring(
         start: Instant,
         end: Instant,
+        onPageComplete: suspend () -> Unit,
     ): List<AniListAiringItem> {
         var page = 1
         var hasNextPage = true
@@ -45,6 +44,8 @@ class AiringService(
 
         while (hasNextPage && page < PAGE_LIMIT) {
             val (hasNext, res) = fetchPage(start, end, page)
+            onPageComplete()
+
             if (res.isEmpty()) {
                 return items
             }
@@ -62,6 +63,7 @@ class AiringService(
         start: Instant,
         end: Instant,
         anilistIds: List<String>,
+        onPageComplete: suspend () -> Unit,
     ): List<AniListAiringItem> {
         val ids = anilistIds.map { it.toInt() }
         var page = 1
@@ -70,6 +72,8 @@ class AiringService(
 
         while (hasNextPage && page < PAGE_LIMIT) {
             val (hasNext, res) = fetchPageWithIds(start, end, page, ids)
+            onPageComplete()
+
             if (res.isEmpty()) {
                 return items
             }
@@ -84,9 +88,10 @@ class AiringService(
 
     suspend fun mapMalIds(
         malIds: List<String>,
+        onPageComplete: suspend () -> Unit,
     ): List<String> {
         val alIds = mutableListOf<String>()
-        val ids = malIds.chunked(ANILIST_PAGE_LIMIT).take(ID_MAPPING_PAGE_LIMIT)
+        val ids = malIds.chunked(ANILIST_PER_PAGE_LIMIT).take(ID_MAPPING_PAGE_LIMIT)
 
         ids.forEach {
             graphQlClient
@@ -96,14 +101,13 @@ class AiringService(
                     ),
                 )
                 .execute()
-                .dataOrElse(
-                    errorLog = "AniList: MAL mapping failed",
-                    default = { },
-                ) { res ->
+                .dataOrThrow()
+                .let { res ->
                     res.Page?.media?.forEach {
                         if (it == null) {
                             return@forEach
                         }
+                        onPageComplete()
                         alIds.add(it.id.toString())
                     }
                 }
@@ -128,10 +132,8 @@ class AiringService(
                 ),
             )
             .execute()
-            .dataOrElse(
-                errorLog = "AniList: Airing schedule failed",
-                default = { Pair(false, emptyList()) },
-            ) {
+            .dataOrThrow()
+            .let {
                 val hasNextPage = it.Page?.pageInfo?.hasNextPage ?: false
                 val items = it.Page?.airingSchedules?.mapNotNull { s ->
                     if (s == null) {
@@ -217,8 +219,8 @@ class AiringService(
     }
 
     companion object {
-        private const val ANILIST_PAGE_LIMIT = 50
-        private const val PAGE_LIMIT = 16
-        private const val ID_MAPPING_PAGE_LIMIT = 3
+        private const val ANILIST_PER_PAGE_LIMIT = 50
+        const val PAGE_LIMIT = 16
+        const val ID_MAPPING_PAGE_LIMIT = 5
     }
 }

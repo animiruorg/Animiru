@@ -1,5 +1,6 @@
 package animiru.feature.airing
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Badge
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -51,6 +53,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun AiringScreenContent(
     state: AiringViewModel.State,
+    workerProgress: Double?,
     snackbarHostState: SnackbarHostState,
     navigateUp: () -> Unit,
     onSetSelectedYearMonth: (YearMonth) -> Unit,
@@ -88,6 +91,7 @@ fun AiringScreenContent(
     Scaffold(
         topBar = {
             AiringToolbar(
+                progress = workerProgress,
                 navigateUp = navigateUp,
                 hasFilters = state.hasActiveFilters,
                 onClickFilter = onClickFilter,
@@ -128,32 +132,44 @@ fun AiringScreenContent(
 
 @Composable
 private fun AiringToolbar(
+    progress: Double?,
     navigateUp: () -> Unit,
     hasFilters: Boolean,
     onClickFilter: () -> Unit,
     onClickRefresh: () -> Unit,
 ) {
-    AppBar(
-        title = stringResource(AMMR.strings.airing_action),
-        navigateUp = navigateUp,
-        actions = {
-            AppBarActions(
-                listOf(
-                    AppBar.Action(
-                        title = stringResource(MR.strings.action_filter),
-                        icon = MaterialSymbols.Rounded.FilterList,
-                        iconTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current,
-                        onClick = onClickFilter,
+    Box {
+        AppBar(
+            title = stringResource(AMMR.strings.airing_action),
+            navigateUp = navigateUp,
+            actions = {
+                AppBarActions(
+                    listOf(
+                        AppBar.Action(
+                            title = stringResource(MR.strings.action_filter),
+                            icon = MaterialSymbols.Rounded.FilterList,
+                            iconTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current,
+                            onClick = onClickFilter,
+                        ),
+                        AppBar.Action(
+                            title = stringResource(AMMR.strings.action_refresh),
+                            icon = MaterialSymbols.Rounded.Refresh,
+                            onClick = onClickRefresh,
+                        ),
                     ),
-                    AppBar.Action(
-                        title = stringResource(AMMR.strings.action_refresh),
-                        icon = MaterialSymbols.Rounded.Refresh,
-                        onClick = onClickRefresh,
-                    ),
-                ),
+                )
+            },
+        )
+
+        progress?.let {
+            LinearProgressIndicator(
+                progress = { it.toFloat() },
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth(),
             )
-        },
-    )
+        }
+    }
 }
 
 @Composable

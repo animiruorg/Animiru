@@ -45,6 +45,7 @@ fun AiringScreen() {
 
     val viewModel = metroViewModel<AiringViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val progress by viewModel.progress.collectAsStateWithLifecycle()
     val libraryOnly by viewModel.libraryOnly.collectAsState()
     val hideAired by viewModel.hideAired.collectAsState()
     val showAdult by viewModel.showAdult.collectAsState()
@@ -72,6 +73,7 @@ fun AiringScreen() {
 
     AiringScreenContent(
         state = state,
+        workerProgress = progress,
         snackbarHostState = snackbarHostState,
         navigateUp = { navigator.pop() },
         onSetSelectedYearMonth = viewModel::selectYearMonth,
