@@ -23,7 +23,7 @@ class AiringUpdateMigration(
     private val preferenceStore: PreferenceStore,
     private val libraryPreferences: LibraryPreferences,
 ) : Migration {
-    override val version: Float = 159f
+    override val version: Float = 160f
 
     override suspend fun invoke(migrationContext: MigrationContext): Boolean = withContext(Dispatchers.IO) {
         preferenceStore.getEnum("pref_filter_library_interval_custom", TriState.DISABLED).delete()

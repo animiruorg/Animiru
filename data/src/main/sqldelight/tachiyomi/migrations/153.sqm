@@ -1,5 +1,209 @@
+import kotlin.Boolean;
+import kotlin.time.Instant;
+
+DROP VIEW episodestatsView;
+DROP VIEW animeseasonstatsView;
+DROP VIEW animeseasonsView;
+DROP VIEW libraryView;
+
 ALTER TABLE anime DROP COLUMN state_episode_fetch_interval;
 ALTER TABLE anime ADD COLUMN state_episode_next_episode_airing REAL;
 
 UPDATE anime
 SET state_episode_next_update = NULL;
+
+CREATE TABLE airing(
+    id INTEGER NOT NULL PRIMARY KEY,
+    remote_anilist_id TEXT NOT NULL,
+    remote_mal_id TEXT,
+    remote_title_english TEXT,
+    remote_title_romaji TEXT,
+    remote_title_native TEXT,
+    remote_cover TEXT,
+    remote_airing_at INTEGER AS Instant NOT NULL,
+    remote_airing_ep INTEGER NOT NULL,
+    remote_ep INTEGER,
+    remote_type TEXT,
+    remote_rating REAL,
+    remote_is_adult INTEGER AS Boolean NOT NULL,
+    UNIQUE(remote_anilist_id, remote_airing_at, remote_airing_ep)
+);
+
+-- Recreate views
+CREATE VIEW episodestatsView AS
+SELECT
+    episode.anime_id,
+    count(*) AS total,
+    sum(user_seen) AS seenCount,
+    max(episode.remote_date_upload) AS latestUpload,
+    max(episode.state_date_fetch) AS fetchedAt,
+    sum(episode.user_bookmark) AS bookmarkCount,
+    sum(episode.remote_fillermark) AS fillermarkCount,
+    max(episode.remote_episode_number) AS latestEpisode
+FROM episode
+LEFT JOIN excluded_scanlator
+    ON episode.anime_id = excluded_scanlator.anime_id
+    AND episode.remote_scanlator = excluded_scanlator.scanlator
+WHERE excluded_scanlator.scanlator IS NULL
+GROUP BY episode.anime_id;
+
+CREATE VIEW animeseasonstatsView AS
+SELECT
+    season.state_parent_id,
+    count(*) AS child_count,
+    sum(CASE WHEN season.remote_fetch_type = 1 AND
+                 coalesce(ES.total, 0) = coalesce(ES.seenCount, 0)
+            THEN 1 ELSE 0 END) AS fully_seen_seasons,
+    max(ES.latestUpload) AS max_latest_upload,
+    max(ES.fetchedAt) AS max_fetched_at,
+    max(
+        CASE WHEN EXISTS (SELECT 0 FROM excluded_scanlator WHERE excluded_scanlator.anime_id = season.id)
+        THEN (
+            SELECT max(history.seen_at)
+            FROM history
+            JOIN episode
+            ON episode.id = history.episode_id
+            AND NOT EXISTS (
+                SELECT 0 FROM excluded_scanlator
+                WHERE excluded_scanlator.anime_id != season.id
+                AND excluded_scanlator.scanlator = episode.remote_scanlator
+            )
+        )
+        ELSE (SELECT max(history.seen_at) FROM history WHERE history.anime_id = season.id)
+        END
+    ) AS max_last_seen,
+    sum(coalesce(ES.bookmarkCount, 0)) AS total_bookmarks,
+    sum(coalesce(ES.fillermarkCount, 0)) AS total_fillermarks
+FROM anime season
+LEFT JOIN episodestatsView ES ON season.id = ES.anime_id
+WHERE season.state_parent_id IS NOT NULL
+GROUP BY season.state_parent_id;
+
+CREATE VIEW animeseasonsView AS
+SELECT
+    A.*,
+    CASE A.remote_fetch_type
+        WHEN 1 THEN coalesce(ES.total, 0)
+        WHEN 0 THEN coalesce(ASS.child_count, 0)
+    END AS totalCount,
+    CASE A.remote_fetch_type
+        WHEN 1 THEN coalesce(ES.seenCount, 0)
+        WHEN 0 THEN coalesce(ASS.fully_seen_seasons, 0)
+    END AS seenCount,
+    CASE A.remote_fetch_type
+        WHEN 1 THEN ES.latestUpload
+        WHEN 0 THEN ASS.max_latest_upload
+    END AS latestUpload,
+    CASE A.remote_fetch_type
+        WHEN 1 THEN ES.fetchedAt
+        WHEN 0 THEN ASS.max_fetched_at
+    END AS episodeFetchedAt,
+    CASE A.remote_fetch_type
+        -- Joining history to every episode is the slowest part of the query, and only entries with excluded
+        -- scanlators need the episodes to leave theirs out
+        WHEN 1 THEN
+            CASE WHEN EXISTS (SELECT 0 FROM excluded_scanlator WHERE excluded_scanlator.anime_id = A.id)
+            THEN (
+                SELECT max(history.seen_at)
+                FROM history
+                JOIN episode
+                ON episode.id = history.episode_id
+                WHERE history.anime_id = A.id
+                AND NOT EXISTS (
+                    SELECT 0 FROM excluded_scanlator
+                    WHERE excluded_scanlator.anime_id = A.id
+                    AND excluded_scanlator.scanlator = episode.remote_scanlator
+                )
+            )
+            ELSE (SELECT max(history.seen_at) FROM history WHERE history.anime_id = A.id)
+            END
+        WHEN 0 THEN ASS.max_last_seen
+    END AS lastSeen,
+    CASE A.remote_fetch_type
+        WHEN 1 THEN coalesce(ES.bookmarkCount, 0)
+        WHEN 0 THEN coalesce(ASS.total_bookmarks, 0)
+    END AS bookmarkCount,
+    CASE A.remote_fetch_type
+        WHEN 1 THEN coalesce(ES.fillermarkCount, 0)
+        WHEN 0 THEN coalesce(ASS.total_fillermarks, 0)
+    END AS fillermarkCount
+FROM anime AS A
+LEFT JOIN episodestatsView AS ES
+ON A.id = ES.anime_id
+LEFT JOIN animeseasonstatsView AS ASS
+ON A.id = ASS.state_parent_id
+WHERE A.state_parent_id IS NOT NULL;
+
+CREATE VIEW libraryView AS
+SELECT
+    A.*,
+    -- AY -->
+    CASE A.remote_fetch_type
+        WHEN 1 THEN coalesce(ES.total, 0)
+        WHEN 0 THEN coalesce(ASS.child_count, 0)
+    END AS totalCount,
+    CASE A.remote_fetch_type
+        WHEN 1 THEN coalesce(ES.seenCount, 0)
+        WHEN 0 THEN coalesce(ASS.fully_seen_seasons, 0)
+    END AS seenCount,
+    CASE A.remote_fetch_type
+        WHEN 1 THEN ES.latestUpload
+        WHEN 0 THEN ASS.max_latest_upload
+    END AS latestUpload,
+    CASE A.remote_fetch_type
+        WHEN 1 THEN ES.fetchedAt
+        WHEN 0 THEN ASS.max_fetched_at
+    END AS episodeFetchedAt,
+    CASE A.remote_fetch_type
+        -- Joining history to every episode is the slowest part of the query, and only entries with excluded
+        -- scanlators need the episodes to leave theirs out
+        WHEN 1 THEN
+            CASE WHEN EXISTS (SELECT 0 FROM excluded_scanlator WHERE excluded_scanlator.anime_id = A.id)
+            THEN (
+                SELECT max(history.seen_at)
+                FROM history
+                JOIN episode
+                ON episode.id = history.episode_id
+                WHERE history.anime_id = A.id
+                AND NOT EXISTS (
+                    SELECT 0 FROM excluded_scanlator
+                    WHERE excluded_scanlator.anime_id = A.id
+                    AND excluded_scanlator.scanlator = episode.remote_scanlator
+                )
+            )
+            ELSE (SELECT max(history.seen_at) FROM history WHERE history.anime_id = A.id)
+            END
+        WHEN 0 THEN ASS.max_last_seen
+    END AS lastSeen,
+    CASE A.remote_fetch_type
+        WHEN 1 THEN coalesce(ES.bookmarkCount, 0)
+        WHEN 0 THEN coalesce(ASS.total_bookmarks, 0)
+    END AS bookmarkCount,
+    CASE A.remote_fetch_type
+        WHEN 1 THEN coalesce(ES.fillermarkCount, 0)
+        WHEN 0 THEN coalesce(ASS.total_fillermarks, 0)
+    END AS fillermarkCount,
+    -- <-- AY
+    coalesce(AC.categories, '0') AS categories,
+    -- AM -->
+    CASE A.remote_fetch_type
+        WHEN 1 THEN ES.latestEpisode
+        WHEN 0 THEN NULL
+    END AS latestEpisode
+    -- <-- AM
+FROM anime A
+-- AY -->
+LEFT JOIN episodestatsView AS ES
+ON A.id = ES.anime_id
+-- <-- AY
+LEFT JOIN (
+    SELECT anime_id, group_concat(category_id) AS categories
+    FROM anime_category
+    WHERE anime_id IN (SELECT id FROM anime WHERE user_favorite_at IS NOT NULL)
+    GROUP BY anime_id
+) AS AC
+ON AC.anime_id = A.id
+-- AY -->
+LEFT JOIN animeseasonstatsView AS ASS ON A.id = ASS.state_parent_id
+-- <-- AY
+WHERE A.user_favorite_at IS NOT NULL;
