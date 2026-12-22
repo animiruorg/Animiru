@@ -11,4 +11,6 @@ interface AiringRepository {
     suspend fun replaceAndInsertAfter(items: List<AniListAiringItem>, start: Instant)
 
     fun subscribe(): Flow<List<AniListAiringItem>>
+
+    fun subscribeToEntry(alId: String?, malId: String?): Flow<List<AniListAiringItem>>
 }

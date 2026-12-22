@@ -70,6 +70,10 @@ class AiringRepositoryImpl(
         return database.airingQueries.getAll(::mapAiringItem).subscribeToList()
     }
 
+    override fun subscribeToEntry(alId: String?, malId: String?): Flow<List<AniListAiringItem>> {
+        return database.airingQueries.getFromIds(alId, malId, ::mapAiringItem).subscribeToList()
+    }
+
     private fun mapAiringItem(
         anilistId: String,
         malId: String?,

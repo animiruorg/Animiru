@@ -445,12 +445,18 @@ class LibraryViewModel(
                 LibrarySort.Type.AiringTime -> when {
                     anime1.libraryAnime.unseenCount != anime2.libraryAnime.unseenCount ->
                         anime1.libraryAnime.unseenCount.compareTo(anime2.libraryAnime.unseenCount)
-                    anime1.libraryAnime.anime.nextEpisodeAiringAt == anime2.libraryAnime.anime.nextEpisodeAiringAt -> 0
-                    anime1.libraryAnime.anime.nextEpisodeAiringAt == 0L -> if (this.isAscending) 1 else -1
-                    anime2.libraryAnime.anime.nextEpisodeAiringAt == 0L -> if (this.isAscending) -1 else 1
-                    else -> anime1.libraryAnime.anime.nextEpisodeAiringAt.compareTo(
-                        anime2.libraryAnime.anime.nextEpisodeAiringAt,
-                    )
+                    anime1.libraryAnime.anime.nextUpdate == anime2.libraryAnime.anime.nextUpdate -> 0
+                    anime1.libraryAnime.anime.nextUpdate == null -> if (this.isAscending) 1 else -1
+                    anime2.libraryAnime.anime.nextUpdate == null -> if (this.isAscending) -1 else 1
+                    else -> {
+                        val up1 = anime1.libraryAnime.anime.nextUpdate
+                        val up2 = anime2.libraryAnime.anime.nextUpdate
+                        if (up1 != null && up2 != null) {
+                            up1.compareTo(up2)
+                        } else {
+                            0
+                        }
+                    }
                 }
                 LibrarySort.Type.Random -> {
                     error("Why Are We Still Here? Just To Suffer?")

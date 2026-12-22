@@ -117,12 +117,6 @@ data class Anime(
 
     val skipIntroDisable: Boolean
         get() = (viewerFlags and ANIME_INTRO_DISABLE_MASK) == ANIME_INTRO_DISABLE_MASK
-
-    val nextEpisodeToAir: Int
-        get() = (viewerFlags and ANIME_AIRING_EPISODE_MASK).removeHexZeros(zeros = 2).toInt()
-
-    val nextEpisodeAiringAt: Long
-        get() = (viewerFlags and ANIME_AIRING_TIME_MASK).removeHexZeros(zeros = 6)
     // <-- AY
 
     val unseenFilter: TriState
@@ -368,9 +362,14 @@ data class Anime(
         const val SEASON_DISPLAY_MODE_MASK = 0x08000000L
 
         const val ANIME_INTRO_MASK = 0x0000000000000FFL
-        const val ANIME_AIRING_EPISODE_MASK = 0x000000000FFFF00L
-        const val ANIME_AIRING_TIME_MASK = 0x0FFFFFFFF000000L
         const val ANIME_INTRO_DISABLE_MASK = 0x100000000000000L
+
+        // Do not reuse, will mess up backups
+        @Suppress("Unused")
+        const val ANIME_AIRING_EPISODE_MASK = 0x000000000FFFF00L
+
+        @Suppress("Unused")
+        const val ANIME_AIRING_TIME_MASK = 0x0FFFFFFFF000000L
         // <-- AY
 
         /**

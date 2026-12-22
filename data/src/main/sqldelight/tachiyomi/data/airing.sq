@@ -27,6 +27,15 @@ SELECT
     remote_type, remote_rating, remote_is_adult
 FROM airing;
 
+getFromIds:
+SELECT
+    remote_anilist_id, remote_mal_id, remote_title_english, remote_title_romaji,
+    remote_title_native, remote_cover, remote_airing_at, remote_airing_ep, remote_ep,
+    remote_type, remote_rating, remote_is_adult
+FROM airing
+WHERE (:anilistId IS NOT NULL AND remote_anilist_id = :anilistId)
+   OR (:malId IS NOT NULL AND remote_mal_id = :malId);
+
 deleteBeforeTime:
 DELETE FROM airing
 WHERE remote_airing_at < :time;
