@@ -14,6 +14,10 @@ interface AnimeRepository {
 
     suspend fun getAnimeById(id: Long): Anime
 
+    // AM -->
+    suspend fun getAnimeByIds(ids: List<Long>): List<Anime>
+    // <-- AM
+
     fun getAnimeByIdAsFlow(id: Long): Flow<Anime>
 
     suspend fun getAnimeByUrlAndSourceId(url: String, sourceId: Long): Anime?
@@ -37,12 +41,6 @@ interface AnimeRepository {
     fun getFavoritesBySourceId(sourceId: Long): Flow<List<Anime>>
 
     suspend fun getDuplicateLibraryAnime(id: Long, title: String): List<AnimeWithEpisodeCount>
-
-    suspend fun getUpcomingAnime(
-        statuses: Set<Long>,
-        excludedCategories: List<Long>,
-        includedCategories: List<Long>,
-    ): Flow<List<Anime>>
 
     suspend fun resetViewerFlags(): Boolean
 

@@ -2,8 +2,11 @@ package mihon.app.di
 
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.Named
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
+import eu.kanade.tachiyomi.network.NetworkHelper
+import eu.kanade.tachiyomi.network.interceptor.rateLimit
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -12,11 +15,14 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.protobuf.ProtoBuf
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
+import mihon.core.metro.DependencyNamedConstants
 import mihon.core.metro.IsDebugBuild
 import nl.adaptivity.xmlutil.XmlDeclMode
 import nl.adaptivity.xmlutil.core.XmlVersion
 import nl.adaptivity.xmlutil.serialization.XML
+import okhttp3.OkHttpClient
 import tachiyomi.core.common.util.system.logcat
+import kotlin.time.Duration.Companion.minutes
 
 @BindingContainer
 object AppBindings {
@@ -60,4 +66,15 @@ object AppBindings {
     @Provides
     @SingleIn(AppScope::class)
     fun providesProtoBuf(): ProtoBuf = ProtoBuf
+
+    // AM -->
+    @Named(DependencyNamedConstants.ANILIST_CLIENT)
+    @Provides
+    @SingleIn(AppScope::class)
+    fun providesAniListClient(network: NetworkHelper): OkHttpClient {
+        return network.client.newBuilder()
+            .rateLimit(permits = 25, period = 1.minutes)
+            .build()
+    }
+    // <-- AM
 }

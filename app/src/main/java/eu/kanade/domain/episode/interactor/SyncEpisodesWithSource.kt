@@ -55,7 +55,6 @@ class SyncEpisodesWithSource(
         anime: Anime,
         source: AnimeSource,
         manualFetch: Boolean = false,
-        fetchWindow: ClosedRange<Instant>? = null,
     ): List<Episode> {
         if (sourceEpisodes.isEmpty() && !source.isLocal()) {
             throw NoEpisodesException()
@@ -150,16 +149,6 @@ class SyncEpisodesWithSource(
 
         // Return if there's nothing to add, delete, or update to avoid unnecessary db transactions.
         if (newEpisodes.isEmpty() && removedEpisodes.isEmpty() && updatedEpisodes.isEmpty()) {
-            val isNextUpdateBeforeWindow = fetchWindow != null &&
-                anime.nextUpdate.let { it == null || it < fetchWindow.start }
-            if (manualFetch || anime.fetchInterval == 0 || isNextUpdateBeforeWindow) {
-                updateAnime.awaitUpdateFetchInterval(
-                    anime,
-                    timeZone,
-                    now,
-                    fetchWindow,
-                )
-            }
             return emptyList()
         }
 
@@ -223,16 +212,9 @@ class SyncEpisodesWithSource(
 
         val excludedScanlators = getExcludedScanlators.await(anime.id).toHashSet()
 
-        // A first fetch lists the back catalogue, and episodes coming back under a deleted number were out already
-        val foundRelease = dbEpisodes.isNotEmpty() &&
-            toAdd.any { episode ->
-                episode.scanlator !in excludedScanlators &&
-                    !(episode.isRecognizedNumber && episode.episodeNumber in deletedEpisodeNumbers)
-            }
-
         // Set this anime as updated since episodes were changed
         // Note that last_update actually represents last time the episode list changed at all
-        updateAnime.awaitUpdateFetchIntervalAndLastUpdate(anime, timeZone, now, fetchWindow, foundRelease)
+        updateAnime.awaitUpdateLastUpdate(anime)
 
         return added.filterNot { it.url in changedOrDuplicateSeenUrls || it.scanlator in excludedScanlators }
     }

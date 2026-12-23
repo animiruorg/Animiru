@@ -101,6 +101,18 @@ object Notifications {
     const val ID_CAST_SERVER = -1702
     // <-- AM (CAST)
 
+    // AM -->
+
+    /**
+     * Notiication channel used for airing schedule updates
+     */
+    private const val GROUP_AIRING = "group_airing"
+    const val CHANNEL_AIRING_UPDATE = "airing_update_channel"
+    const val ID_AIRING_UPDATE = -1801
+    const val CHANNEL_AIRING_ERROR = "airing_error_channel"
+    const val ID_AIRING_ERROR = -1802
+    // <-- AM
+
     /**
      * Notification channel and ids used for extension updates.
      */
@@ -148,6 +160,11 @@ object Notifications {
                 buildNotificationChannelGroup(GROUP_LIBRARY) {
                     setName(context.stringResource(MR.strings.label_library))
                 },
+                // AM -->
+                buildNotificationChannelGroup(GROUP_AIRING) {
+                    setName(context.stringResource(AMMR.strings.airing_action))
+                },
+                // <-- AM
                 buildNotificationChannelGroup(GROUP_APK_UPDATES) {
                     setName(context.stringResource(MR.strings.label_recent_updates))
                 },
@@ -169,6 +186,18 @@ object Notifications {
                     setGroup(GROUP_LIBRARY)
                     setShowBadge(false)
                 },
+                // AM -->
+                buildNotificationChannel(CHANNEL_AIRING_UPDATE, IMPORTANCE_LOW) {
+                    setName(context.stringResource(MR.strings.channel_progress))
+                    setGroup(GROUP_AIRING)
+                    setShowBadge(false)
+                },
+                buildNotificationChannel(CHANNEL_AIRING_ERROR, IMPORTANCE_LOW) {
+                    setName(context.stringResource(MR.strings.channel_errors))
+                    setGroup(GROUP_AIRING)
+                    setShowBadge(false)
+                },
+                // <-- AM
                 buildNotificationChannel(CHANNEL_NEW_EPISODES, IMPORTANCE_DEFAULT) {
                     setName(context.stringResource(AMMR.strings.am_channel_new_episodes))
                 },

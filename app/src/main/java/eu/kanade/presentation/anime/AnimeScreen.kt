@@ -97,6 +97,9 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.shouldExpandFAB
 import tachiyomi.source.local.isLocal
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -105,7 +108,6 @@ import kotlin.time.Instant
 fun AnimeScreen(
     state: AnimeViewModel.State.Success,
     snackbarHostState: SnackbarHostState,
-    nextUpdate: Instant?,
     isTabletUi: Boolean,
     episodeSwipeStartAction: LibraryPreferences.EpisodeSwipeAction,
     episodeSwipeEndAction: LibraryPreferences.EpisodeSwipeAction,
@@ -147,7 +149,6 @@ fun AnimeScreen(
     onShareClicked: (() -> Unit)?,
     onDownloadActionClicked: ((DownloadAction) -> Unit)?,
     onEditCategoryClicked: (() -> Unit)?,
-    onEditFetchIntervalClicked: (() -> Unit)?,
     onMigrateClicked: (() -> Unit)?,
     // AY -->
     onSettingsClicked: (() -> Unit)?,
@@ -199,7 +200,6 @@ fun AnimeScreen(
         AnimeScreenSmallImpl(
             state = state,
             snackbarHostState = snackbarHostState,
-            nextUpdate = nextUpdate,
             episodeSwipeStartAction = episodeSwipeStartAction,
             episodeSwipeEndAction = episodeSwipeEndAction,
             // AY -->
@@ -230,7 +230,6 @@ fun AnimeScreen(
             onShareClicked = onShareClicked,
             onDownloadActionClicked = onDownloadActionClicked,
             onEditCategoryClicked = onEditCategoryClicked,
-            onEditIntervalClicked = onEditFetchIntervalClicked,
             onMigrateClicked = onMigrateClicked,
             // AY -->
             onSettingsClicked = onSettingsClicked,
@@ -265,7 +264,6 @@ fun AnimeScreen(
         AnimeScreenLargeImpl(
             state = state,
             snackbarHostState = snackbarHostState,
-            nextUpdate = nextUpdate,
             episodeSwipeStartAction = episodeSwipeStartAction,
             episodeSwipeEndAction = episodeSwipeEndAction,
             // AY -->
@@ -296,7 +294,6 @@ fun AnimeScreen(
             onShareClicked = onShareClicked,
             onDownloadActionClicked = onDownloadActionClicked,
             onEditCategoryClicked = onEditCategoryClicked,
-            onEditIntervalClicked = onEditFetchIntervalClicked,
             onMigrateClicked = onMigrateClicked,
             // AY -->
             onSettingsClicked = onSettingsClicked,
@@ -334,7 +331,6 @@ fun AnimeScreen(
 private fun AnimeScreenSmallImpl(
     state: AnimeViewModel.State.Success,
     snackbarHostState: SnackbarHostState,
-    nextUpdate: Instant?,
     episodeSwipeStartAction: LibraryPreferences.EpisodeSwipeAction,
     episodeSwipeEndAction: LibraryPreferences.EpisodeSwipeAction,
     // AY -->
@@ -376,7 +372,6 @@ private fun AnimeScreenSmallImpl(
     onShareClicked: (() -> Unit)?,
     onDownloadActionClicked: ((DownloadAction) -> Unit)?,
     onEditCategoryClicked: (() -> Unit)?,
-    onEditIntervalClicked: (() -> Unit)?,
     onMigrateClicked: (() -> Unit)?,
     // AY -->
     onSettingsClicked: (() -> Unit)?,
@@ -586,8 +581,6 @@ private fun AnimeScreenSmallImpl(
                         AnimeActionRow(
                             favorite = state.anime.favorite,
                             trackingCount = state.trackingCount,
-                            nextUpdate = nextUpdate,
-                            isUserIntervalMode = state.anime.fetchInterval < 0,
                             // AM -->
                             isSyncingTrackers = state.isSyncingTrackers,
                             // <-- AM
@@ -595,7 +588,6 @@ private fun AnimeScreenSmallImpl(
                             onWebViewClicked = onWebViewClicked,
                             onWebViewLongClicked = onWebViewLongClicked,
                             onTrackingClicked = onTrackingClicked,
-                            onEditIntervalClicked = onEditIntervalClicked,
                             onEditCategory = onEditCategoryClicked,
                             // AY -->
                             modifier = Modifier.ignorePadding(offsetGridPaddingPx),
@@ -668,33 +660,20 @@ private fun AnimeScreenSmallImpl(
                         // <-- AY
                         FetchType.Episodes -> {
                             // AY -->
-                            if (state.airingTime > 0L) {
+                            if (
+                                state.airingEpisodes.isNotEmpty() &&
+                                showNextEpisodeAirTime &&
+                                state.anime.status.toInt() != SAnime.COMPLETED
+                            ) {
                                 item(
                                     key = EXACT_HEIGHT_KEY_PREFIX + AnimeScreenItem.AIRING_TIME,
                                     contentType = AnimeScreenItem.AIRING_TIME,
                                     span = { GridItemSpan(maxLineSpan) },
                                 ) {
-                                    // Handles the second by second countdown
-                                    var timer by remember { mutableLongStateOf(state.airingTime) }
-                                    LaunchedEffect(key1 = timer) {
-                                        if (timer > 0L) {
-                                            delay(1.seconds)
-                                            timer -= 1000L
-                                        }
-                                    }
-                                    if (timer > 0L &&
-                                        showNextEpisodeAirTime &&
-                                        state.anime.status.toInt() != SAnime.COMPLETED
-                                    ) {
-                                        NextEpisodeAiringListItem(
-                                            title = stringResource(
-                                                AYMR.strings.display_mode_episode,
-                                                formatEpisodeNumber(state.airingEpisodeNumber),
-                                            ),
-                                            date = formatTime(state.airingTime, useDayFormat = true),
-                                            modifier = Modifier.ignorePadding(offsetGridPaddingPx),
-                                        )
-                                    }
+                                    AiringTimer(
+                                        airingEpisodes = state.airingEpisodes,
+                                        modifier = Modifier.ignorePadding(offsetGridPaddingPx),
+                                    )
                                 }
                             }
                             // <-- AY
@@ -732,7 +711,6 @@ private fun AnimeScreenSmallImpl(
 fun AnimeScreenLargeImpl(
     state: AnimeViewModel.State.Success,
     snackbarHostState: SnackbarHostState,
-    nextUpdate: Instant?,
     episodeSwipeStartAction: LibraryPreferences.EpisodeSwipeAction,
     episodeSwipeEndAction: LibraryPreferences.EpisodeSwipeAction,
     // AY -->
@@ -774,7 +752,6 @@ fun AnimeScreenLargeImpl(
     onShareClicked: (() -> Unit)?,
     onDownloadActionClicked: ((DownloadAction) -> Unit)?,
     onEditCategoryClicked: (() -> Unit)?,
-    onEditIntervalClicked: (() -> Unit)?,
     onMigrateClicked: (() -> Unit)?,
     // AY -->
     onSettingsClicked: (() -> Unit)?,
@@ -956,8 +933,6 @@ fun AnimeScreenLargeImpl(
                             AnimeActionRow(
                                 favorite = state.anime.favorite,
                                 trackingCount = state.trackingCount,
-                                nextUpdate = nextUpdate,
-                                isUserIntervalMode = state.anime.fetchInterval < 0,
                                 // AM -->
                                 isSyncingTrackers = state.isSyncingTrackers,
                                 // <-- AM
@@ -965,7 +940,6 @@ fun AnimeScreenLargeImpl(
                                 onWebViewClicked = onWebViewClicked,
                                 onWebViewLongClicked = onWebViewLongClicked,
                                 onTrackingClicked = onTrackingClicked,
-                                onEditIntervalClicked = onEditIntervalClicked,
                                 onEditCategory = onEditCategoryClicked,
                             )
                             ExpandableAnimeDescription(
@@ -1038,32 +1012,19 @@ fun AnimeScreenLargeImpl(
                                 // <-- AY
                                 FetchType.Episodes -> {
                                     // AY -->
-                                    if (state.airingTime > 0L) {
+                                    if (
+                                        state.airingEpisodes.isNotEmpty() &&
+                                        showNextEpisodeAirTime &&
+                                        state.anime.status.toInt() != SAnime.COMPLETED
+                                    ) {
                                         item(
                                             key = EXACT_HEIGHT_KEY_PREFIX + AnimeScreenItem.AIRING_TIME,
                                             contentType = AnimeScreenItem.AIRING_TIME,
                                         ) {
-                                            // Handles the second by second countdown
-                                            var timer by remember { mutableLongStateOf(state.airingTime) }
-                                            LaunchedEffect(key1 = timer) {
-                                                if (timer > 0L) {
-                                                    delay(1.seconds)
-                                                    timer -= 1000L
-                                                }
-                                            }
-                                            if (timer > 0L &&
-                                                showNextEpisodeAirTime &&
-                                                state.anime.status.toInt() != SAnime.COMPLETED
-                                            ) {
-                                                NextEpisodeAiringListItem(
-                                                    title = stringResource(
-                                                        AYMR.strings.display_mode_episode,
-                                                        formatEpisodeNumber(state.airingEpisodeNumber),
-                                                    ),
-                                                    date = formatTime(state.airingTime, useDayFormat = true),
-                                                    modifier = Modifier.ignorePadding(offsetGridPaddingPx),
-                                                )
-                                            }
+                                            AiringTimer(
+                                                airingEpisodes = state.airingEpisodes,
+                                                modifier = Modifier.ignorePadding(offsetGridPaddingPx),
+                                            )
                                         }
                                     }
                                     // <-- AY
@@ -1167,6 +1128,50 @@ private fun SharedAnimeBottomActionMenu(
 }
 
 // AY -->
+@Composable
+private fun AiringTimer(
+    airingEpisodes: List<Pair<Long, Long>>,
+    modifier: Modifier = Modifier,
+) {
+    // Handles the second by second countdown
+    var airing by remember {
+        val now = Clock.System.now().toEpochMilliseconds() / 1000L
+        mutableStateOf(
+            airingEpisodes
+                .filter { it.second > now }
+                .minByOrNull { it.second },
+        )
+    }
+
+    var timer by remember(airing) {
+        val now = Clock.System.now().toEpochMilliseconds() / 1000L
+        mutableLongStateOf(airing?.second?.minus(now) ?: -1L)
+    }
+    LaunchedEffect(timer) {
+        if (timer > 0L) {
+            delay(1.seconds)
+            timer -= 1L
+        } else if (timer == 0L) {
+            val now = Clock.System.now().toEpochMilliseconds() / 1000L
+            airing = airingEpisodes
+                .filter { it.second > now }
+                .minByOrNull { it.second }
+        }
+    }
+    if (timer >= 0L) {
+        airing?.let {
+            NextEpisodeAiringListItem(
+                title = stringResource(
+                    AYMR.strings.display_mode_episode,
+                    formatEpisodeNumber(it.first.toDouble()),
+                ),
+                date = formatTime(timer.seconds, useDayFormat = true),
+                modifier = modifier,
+            )
+        }
+    }
+}
+
 private fun LazyGridScope.sharedSeasons(
     anime: Anime,
     seasons: List<AnimeSeasonItem>,
@@ -1289,8 +1294,8 @@ private fun LazyGridScope.sharedEpisodeItems(
                             // AY -->
                             stringResource(
                                 AYMR.strings.episode_progress,
-                                formatTime(it.toLong()),
-                                formatTime(item.episode.totalSeconds.toLong()),
+                                formatTime(it.toLong().milliseconds),
+                                formatTime(item.episode.totalSeconds.toLong().milliseconds),
                             )
                             // <-- AY
                         },
@@ -1375,14 +1380,12 @@ private data class StateUIData(
     val isAnySelected: Boolean,
 )
 
-private fun formatTime(milliseconds: Long, useDayFormat: Boolean = false): String {
-    val dur = milliseconds.milliseconds
-
+private fun formatTime(dur: Duration, useDayFormat: Boolean = false): String {
     return if (useDayFormat) {
         dur.toComponents { days, hours, minutes, seconds, _ ->
             "Airing in %02dd %02dh %02dm %02ds".format(days, hours, minutes, seconds)
         }
-    } else if (milliseconds > 3600000L) {
+    } else if (dur > 1.hours) {
         dur.toComponents { _, hours, minutes, seconds, _ ->
             "%d:%02d:%02d".format(hours, minutes, seconds)
         }

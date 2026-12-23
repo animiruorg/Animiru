@@ -9,7 +9,6 @@ import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALUser
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.network.dataOrElse
-import eu.kanade.tachiyomi.network.interceptor.rateLimit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
@@ -24,7 +23,6 @@ import mihon.graphql.anilist.AniListUpdateAnimeMutation
 import mihon.graphql.anilist.type.FuzzyDateInput
 import okhttp3.OkHttpClient
 import tachiyomi.core.common.util.system.logcat
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import tachiyomi.domain.track.model.Track as DomainTrack
 
@@ -36,7 +34,6 @@ class AnilistApi(
 
     private val authClient = client.newBuilder()
         .addInterceptor(interceptor)
-        .rateLimit(permits = 25, period = 1.minutes)
         .build()
 
     private val graphQlClient by lazy {

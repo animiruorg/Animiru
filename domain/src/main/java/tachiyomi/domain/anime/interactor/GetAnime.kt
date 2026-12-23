@@ -21,6 +21,17 @@ class GetAnime(
         }
     }
 
+    // AM -->
+    suspend fun awaitList(ids: List<Long>): List<Anime> {
+        return try {
+            animeRepository.getAnimeByIds(ids)
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e)
+            emptyList()
+        }
+    }
+    // <-- AM
+
     fun subscribe(id: Long): Flow<Anime> {
         return animeRepository.getAnimeByIdAsFlow(id)
     }

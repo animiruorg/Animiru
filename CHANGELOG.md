@@ -13,6 +13,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 ### Added
 - Added option to not show video over display corners ([@Secozzi](https://github.com/Secozzi)) ([#291](https://github.com/animiruorg/Animiru/pull/291))
+- Added airing calendar in favour of predicted next release ([@Secozzi](https://github.com/Secozzi)) ([#293](https://github.com/animiruorg/Animiru/pull/293))
 
 ### Removed
 - Remove mullvad dns over https option ([@Secozzi](https://github.com/Secozzi)) ([#290](https://github.com/animiruorg/Animiru/pull/290))

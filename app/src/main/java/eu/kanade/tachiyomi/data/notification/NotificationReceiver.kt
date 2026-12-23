@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.net.toUri
+import animiru.data.airing.AiringUpdateWorker
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreWorker
 import eu.kanade.tachiyomi.data.connection.discord.DiscordRPCService
@@ -88,6 +89,9 @@ class NotificationReceiver : BroadcastReceiver() {
             // <-- AM (DISCORD_RPC)
             // Cancel library update and dismiss notification
             ACTION_CANCEL_LIBRARY_UPDATE -> cancelLibraryUpdate(context)
+            // AM -->
+            ACTION_CANCEL_AIRING_UPDATE -> cancelAiringUpdate(context)
+            // <-- AM
             // Mark updated anime episodes as seen
             ACTION_MARK_AS_SEEN -> {
                 val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
@@ -163,6 +167,14 @@ class NotificationReceiver : BroadcastReceiver() {
             LibraryUpdateWorker.stop(context)
         }
     }
+
+    // AM -->
+    private fun cancelAiringUpdate(context: Context) {
+        launchAsync {
+            AiringUpdateWorker.stop(context)
+        }
+    }
+    // <-- AM
 
     /**
      * Method called when user wants to mark anime episodes as seen
@@ -247,6 +259,10 @@ class NotificationReceiver : BroadcastReceiver() {
         // <-- AM (DISCORD_RPC)
 
         private const val ACTION_CANCEL_LIBRARY_UPDATE = "$ID.$NAME.CANCEL_LIBRARY_UPDATE"
+
+        // AM -->
+        private const val ACTION_CANCEL_AIRING_UPDATE = "$ID.$NAME.CANCEL_AIRING_UPDATE"
+        // <-- AM
 
         private const val ACTION_MARK_AS_SEEN = "$ID.$NAME.MARK_AS_SEEN"
         private const val ACTION_DOWNLOAD_EPISODE = "$ID.$NAME.ACTION_DOWNLOAD_EPISODE"
@@ -505,6 +521,27 @@ class NotificationReceiver : BroadcastReceiver() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
         }
+
+        // AM -->
+
+        /**
+         * Returns [PendingIntent] that starts a service which stops the airing update
+         *
+         * @param context context of application
+         * @return [PendingIntent]
+         */
+        internal fun cancelAiringUpdatePendingBroadcast(context: Context): PendingIntent {
+            val intent = Intent(context, NotificationReceiver::class.java).apply {
+                action = ACTION_CANCEL_AIRING_UPDATE
+            }
+            return PendingIntent.getBroadcast(
+                context,
+                0,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        }
+        // <-- AM
 
         /**
          * Returns [PendingIntent] that opens the extensions controller.

@@ -145,6 +145,8 @@ class RestoreRepositoryImpl(
             remoteSeasonSourceOrder = anime.seasonSourceOrder,
             remoteBackground = anime.backgroundUrl,
             stateBackgroundLastModified = anime.backgroundLastModified,
+            stateEpisodeNextUpdate = anime.nextUpdate,
+            stateEpisodeNextEpisodeAiring = anime.nextAiringEpisode,
             // <-- AM
             remoteMemo = anime.memo,
             id = anime.id,
@@ -171,7 +173,6 @@ class RestoreRepositoryImpl(
             userEpisodeFlags = anime.episodeFlags,
             stateCoverLastModified = anime.coverLastModified,
             remoteUpdateStrategy = anime.updateStrategy,
-            stateEpisodeFetchInterval = 0L,
             userNotes = anime.notes,
             // AM -->
             remoteFetchType = anime.fetchType,

@@ -1,4 +1,4 @@
-package mihon.feature.upcoming.components.calendar
+package animiru.feature.airing.components.calendar
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +37,7 @@ private const val DAYS_OF_WEEK = 7
 
 @Composable
 fun Calendar(
+    selectedDate: LocalDate?,
     selectedYearMonth: YearMonth,
     events: Map<LocalDate, Int>,
     setSelectedYearMonth: (YearMonth) -> Unit,
@@ -58,6 +59,7 @@ fun Calendar(
                 .padding(start = MaterialTheme.padding.medium),
         )
         CalendarGrid(
+            selectedDate = selectedDate,
             selectedYearMonth = selectedYearMonth,
             events = events,
             onClickDay = onClickDay,
@@ -67,6 +69,7 @@ fun Calendar(
 
 @Composable
 private fun CalendarGrid(
+    selectedDate: LocalDate?,
     selectedYearMonth: YearMonth,
     events: Map<LocalDate, Int>,
     onClickDay: (day: LocalDate) -> Unit,
@@ -101,6 +104,7 @@ private fun CalendarGrid(
         repeat(daysInMonth) { dayIndex ->
             val localDate = LocalDate(selectedYearMonth.year, selectedYearMonth.month, dayIndex + 1)
             CalendarDay(
+                selected = selectedDate == localDate,
                 date = localDate,
                 onDayClick = { onClickDay(localDate) },
                 events = events[localDate] ?: 0,

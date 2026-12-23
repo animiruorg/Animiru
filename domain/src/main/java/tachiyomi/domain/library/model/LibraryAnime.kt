@@ -15,6 +15,9 @@ data class LibraryAnime(
     val latestUpload: Instant?,
     val episodeFetchedAt: Instant?,
     val lastSeen: Instant?,
+    // AM -->
+    val latestEpisode: Double?,
+    // <-- AM
 ) {
     val id: Long = anime.id
 

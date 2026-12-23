@@ -47,7 +47,7 @@ data class BackupAnime(
     @ProtoNumber(110) var notes: String = "",
     @ProtoNumber(111) var initialized: Boolean = false,
     @ProtoNumber(112) var memo: ByteArray = JsonObjectEmptyBytes,
-    @ProtoNumber(113) var nextUpdate: Long = 0,
+    // @ProtoNumber(113) var nextUpdate: Long = 0,
 
     // AM (CUSTOM_INFORMATION) -->
     // Bump values by 200
@@ -73,6 +73,7 @@ data class BackupAnime(
     @ProtoNumber(505) var seasonNumber: Double = -1.0,
     @ProtoNumber(506) var seasonSourceOrder: Long = 0,
     @ProtoNumber(507) var fetchType: FetchType = FetchType.Episodes,
+    @ProtoNumber(508) var nextUpdate: Long = 0,
     // <-- AY
 ) {
     fun getAnimeImpl(): Anime {

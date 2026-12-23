@@ -5,7 +5,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupAnime
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import tachiyomi.domain.anime.interactor.FetchInterval
+import tachiyomi.domain.anime.model.AnimeUpdate
 import tachiyomi.domain.backup.model.ParentAnime
 import tachiyomi.domain.backup.model.RestoredAnime
 import tachiyomi.domain.backup.model.RestoredHistory
@@ -17,12 +17,10 @@ import kotlin.time.Clock
 class AnimeRestorer(
     private val restoreRepository: RestoreRepository,
     private val getCategories: GetCategories,
-    private val fetchInterval: FetchInterval,
 ) {
 
     private val timeZone = TimeZone.currentSystemDefault()
     private val now = Clock.System.now().toLocalDateTime(timeZone)
-    private val currentFetchWindow = fetchInterval.getWindow(now.date, timeZone)
 
     suspend fun sortByNew(backupAnimes: List<BackupAnime>): List<BackupAnime> {
         val urlsBySource = restoreRepository.getAnimeUrlsBySourceId()
@@ -106,10 +104,9 @@ class AnimeRestorer(
         }
 
         restoreRepository.restoreAnime(entries) { anime ->
-            fetchInterval.withFetchInterval(anime, now, timeZone, currentFetchWindow).apply {
+            AnimeUpdate(anime.id) {
                 // A next update still ahead was worked out with the episodes the backup came from
                 anime.nextUpdate
-                    ?.takeIf { it >= currentFetchWindow.start }
                     ?.let { nextUpdate = it }
                 // AM -->
                 parentId = anime.parentId

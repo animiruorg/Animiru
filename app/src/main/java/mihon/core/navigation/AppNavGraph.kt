@@ -2,8 +2,10 @@ package mihon.core.navigation
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import animiru.feature.airing.AiringScreen
 import eu.kanade.presentation.anime.EpisodeOptionsDialogScreen
 import eu.kanade.presentation.more.settings.screen.SettingsAdvancedScreen
+import eu.kanade.presentation.more.settings.screen.SettingsAiringScreen
 import eu.kanade.presentation.more.settings.screen.SettingsAppearanceScreen
 import eu.kanade.presentation.more.settings.screen.SettingsBrowseScreen
 import eu.kanade.presentation.more.settings.screen.SettingsConnectionScreen
@@ -62,7 +64,6 @@ import eu.kanade.tachiyomi.ui.storage.StorageScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewScreen
 import mihon.feature.migration.config.MigrationConfigScreen
 import mihon.feature.migration.list.MigrationListScreen
-import mihon.feature.upcoming.UpcomingScreen
 
 fun EntryProviderScope<NavKey>.appEntries() {
     entry<HomeRoute> {
@@ -121,9 +122,11 @@ fun EntryProviderScope<NavKey>.appEntries() {
         GlobalSearchScreen(route.searchQuery, route.extensionFilter)
     }
 
-    entry<UpcomingRoute> {
-        UpcomingScreen()
+    // AM -->
+    entry<AiringRoute> {
+        AiringScreen()
     }
+    // <-- AM
 
     entry<BrowseSourceRoute> { route ->
         LocalAssistContentManager.current.Provide(route) {
@@ -257,6 +260,11 @@ fun EntryProviderScope<NavKey>.appEntries() {
     entry<SettingsLibraryScreen> {
         SettingsLibraryScreen.Content()
     }
+    // AM -->
+    entry<SettingsAiringScreen> {
+        SettingsAiringScreen.Content()
+    }
+    // <-- AM
     entry<SettingsSecurityScreen> {
         SettingsSecurityScreen.Content()
     }

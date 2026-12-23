@@ -10,9 +10,6 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.toLocalDateTime
 import logcat.LogPriority
 import tachiyomi.core.common.util.lang.toLong
 import tachiyomi.core.common.util.system.logcat
@@ -28,7 +25,6 @@ import tachiyomi.domain.anime.model.AnimeWithEpisodeCount
 import tachiyomi.domain.anime.repository.AnimeRepository
 import tachiyomi.domain.library.model.LibraryAnime
 import tachiyomi.domain.source.model.DeletableAnime
-import kotlin.time.Clock
 
 @Inject
 @SingleIn(AppScope::class)
@@ -40,6 +36,12 @@ class AnimeRepositoryImpl(
     override suspend fun getAnimeById(id: Long): Anime {
         return database.animeQueries.getAnimeById(id, AnimeMapper::mapAnime).awaitAsOne()
     }
+
+    // AM -->
+    override suspend fun getAnimeByIds(ids: List<Long>): List<Anime> {
+        return database.animeQueries.getAnimeByIds(ids, AnimeMapper::mapAnime).awaitAsList()
+    }
+    // <-- AM
 
     override fun getAnimeByIdAsFlow(id: Long): Flow<Anime> {
         return database.animeQueries.getAnimeById(id, AnimeMapper::mapAnime).subscribeToOne()
@@ -97,26 +99,6 @@ class AnimeRepositoryImpl(
             remoteTitle = title,
             mapper = AnimeMapper::mapAnimeWithEpisodeCount,
         ).awaitAsList()
-    }
-
-    override suspend fun getUpcomingAnime(
-        statuses: Set<Long>,
-        excludedCategories: List<Long>,
-        includedCategories: List<Long>,
-    ): Flow<List<Anime>> {
-        val timeZone = TimeZone.currentSystemDefault()
-        val startOfDay = Clock.System.now().toLocalDateTime(timeZone).date.atStartOfDayIn(timeZone)
-        return database.animeQueries
-            .getUpcomingAnime(
-                startOfDay = startOfDay,
-                statuses = statuses,
-                includedEmpty = includedCategories.isEmpty(),
-                includedCategories = includedCategories,
-                excludedEmpty = excludedCategories.isEmpty(),
-                excludedCategories = excludedCategories,
-                AnimeMapper::mapAnime,
-            )
-            .subscribeToList()
     }
 
     override suspend fun resetViewerFlags(): Boolean {
@@ -243,7 +225,6 @@ class AnimeRepositoryImpl(
                     userCustomStatus = season.customStatus,
                     stateEpisodeLastUpdate = season.lastUpdate,
                     stateEpisodeNextUpdate = season.nextUpdate,
-                    stateEpisodeFetchInterval = season.fetchInterval.toLong(),
                     stateCoverLastModified = season.coverLastModified,
                     stateInitialized = season.initialized,
                     stateParentId = season.parentId,
@@ -297,7 +278,6 @@ class AnimeRepositoryImpl(
                     userFavoriteAt = it.favoriteAt,
                     stateEpisodeLastUpdate = it.lastUpdate,
                     stateEpisodeNextUpdate = it.nextUpdate,
-                    stateEpisodeFetchInterval = it.fetchInterval.toLong(),
                     stateInitialized = it.initialized,
                     userPlayerFlags = it.viewerFlags,
                     userEpisodeFlags = it.episodeFlags,
@@ -393,10 +373,10 @@ class AnimeRepositoryImpl(
                         userFavoriteAt = favoriteAt,
                         stateEpisodeLastUpdate = lastUpdate,
                         stateEpisodeNextUpdate = nextUpdate,
+                        stateEpisodeNextEpisodeAiring = nextEpisodeAiring,
                         userPlayerFlags = viewerFlags,
                         userEpisodeFlags = episodeFlags,
                         stateCoverLastModified = coverLastModified,
-                        stateEpisodeFetchInterval = fetchInterval?.toLong(),
                         userNotes = notes,
                         // AM -->
                         userSeasonFlags = seasonFlags,

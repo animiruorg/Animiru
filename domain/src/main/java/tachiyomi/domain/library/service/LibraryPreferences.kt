@@ -58,7 +58,9 @@ class LibraryPreferences(
             ANIME_HAS_UNSEEN,
             ANIME_NON_COMPLETED,
             ANIME_NON_SEEN,
-            ANIME_OUTSIDE_RELEASE_PERIOD,
+            // AM -->
+            ANIME_AIRED_EP,
+            // <-- AM
         ),
     )
 
@@ -102,11 +104,6 @@ class LibraryPreferences(
 
     val filterCompleted: Preference<TriState> = preferenceStore.getEnum(
         "pref_filter_library_completed_v2",
-        TriState.DISABLED,
-    )
-
-    val filterIntervalCustom: Preference<TriState> = preferenceStore.getEnum(
-        "pref_filter_library_interval_custom",
         TriState.DISABLED,
     )
 
@@ -420,7 +417,7 @@ class LibraryPreferences(
         const val ANIME_NON_COMPLETED = "anime_ongoing"
         const val ANIME_HAS_UNSEEN = "anime_fully_seen"
         const val ANIME_NON_SEEN = "anime_started"
-        const val ANIME_OUTSIDE_RELEASE_PERIOD = "anime_outside_release_period"
+        const val ANIME_AIRED_EP = "anime_aired_ep"
 
         const val MARK_DUPLICATE_EPISODE_SEEN_NEW = "new"
         const val MARK_DUPLICATE_EPISODE_SEEN_EXISTING = "existing"

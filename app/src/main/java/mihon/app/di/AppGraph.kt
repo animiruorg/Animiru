@@ -1,6 +1,8 @@
 package mihon.app.di
 
 import android.content.Context
+import animiru.data.airing.AiringUpdateWorker
+import animiru.domain.airing.service.AiringPreferences
 import animiru.domain.player.service.AdvancedPlayerPreferences
 import animiru.domain.player.service.AudioPreferences
 import animiru.domain.player.service.DecoderPreferences
@@ -93,6 +95,7 @@ interface AppGraph : ViewModelGraph {
     fun inject(extensionInstallActivity: ExtensionInstallActivity)
 
     // AM -->
+    fun inject(airingUpdateWorker: AiringUpdateWorker)
     fun inject(discordRPCService: DiscordRPCService)
     fun inject(httpServerService: HttpServerService)
     fun inject(torrentServerService: TorrentServerService)
@@ -115,6 +118,7 @@ interface AppGraph : ViewModelGraph {
     val downloadPreferences: DownloadPreferences
 
     // AM -->
+    val airingPreferences: AiringPreferences
     val playerPreferences: PlayerPreferences
     val gesturePreferences: GesturePreferences
     val decoderPreferences: DecoderPreferences

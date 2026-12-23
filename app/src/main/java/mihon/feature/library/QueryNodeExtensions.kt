@@ -119,9 +119,6 @@ private fun ComparisonQueryNode.matches(item: LibraryItem): Boolean {
 
         ComparisonField.DATE_ADDED -> anime.favoriteAt?.let { compareDates(it, value) }
 
-        ComparisonField.FETCH_INTERVAL -> value.toIntOrNull()
-            ?.let { queryComparator.apply(abs(anime.fetchInterval), it) }
-
         ComparisonField.NEXT_UPDATE -> anime.nextUpdate?.let { compareDates(it, value) }
 
         ComparisonField.UNSEEN -> {

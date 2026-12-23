@@ -12,6 +12,7 @@ import androidx.compose.ui.util.fastMap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import animiru.core.cache.ThumbnailCache
+import animiru.domain.airing.repository.AiringRepository
 import animiru.domain.player.service.GesturePreferences
 import animiru.domain.player.service.PlayerPreferences
 import aniyomi.core.common.torrent.TorrentPreferences
@@ -64,9 +65,9 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.data.track.anilist.Anilist
+import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList
 import eu.kanade.tachiyomi.source.getNameForAnimeInfo
-import eu.kanade.tachiyomi.ui.anime.track.TrackItem
-import eu.kanade.tachiyomi.util.AniChartApi
 import eu.kanade.tachiyomi.util.episode.getNextUnseen
 import eu.kanade.tachiyomi.util.removeCovers
 import eu.kanade.tachiyomi.util.removeThumbnail
@@ -82,7 +83,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
@@ -92,6 +92,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -182,12 +183,13 @@ class AnimeViewModel(
     private val setExcludedScanlators: SetExcludedScanlators,
     private val setAnimeEpisodeFlags: SetAnimeEpisodeFlags,
     private val setAnimeDefaultEpisodeFlags: SetAnimeDefaultEpisodeFlags,
-    // AY -->
+    // AM -->
     private val setAnimeSeasonFlags: SetAnimeSeasonFlags,
     private val setAnimeDefaultSeasonFlags: SetAnimeDefaultSeasonFlags,
     private val getRelatedAnime: GetRelatedAnime,
     private val syncRelatedAnimeWithSource: SyncRelatedAnimeWithSource,
-    // <-- AY
+    private val airingRepository: AiringRepository,
+    // <-- AM
     private val setSeenStatus: SetSeenStatus,
     private val updateEpisode: UpdateEpisode,
     private val updateAnime: UpdateAnime,
@@ -245,9 +247,6 @@ class AnimeViewModel(
     val episodeSwipeStartAction = libraryPreferences.swipeToEndAction.get()
     val episodeSwipeEndAction = libraryPreferences.swipeToStartAction.get()
     var autoTrackState = trackPreferences.autoUpdateTrackOnMarkSeen.get()
-
-    val isUpdateIntervalEnabled =
-        LibraryPreferences.ANIME_OUTSIDE_RELEASE_PERIOD in libraryPreferences.autoUpdateAnimeRestrictions.get()
 
     private val selectedPositions: Array<Int> = arrayOf(-1, -1) // first and last selected index in list
     private val selectedEpisodeIds = MutableStateFlow(emptySet<Long>())
@@ -336,7 +335,7 @@ class AnimeViewModel(
         ::Pair,
     )
 
-    private val trackers = flow {
+    private val animeTrackers = flow {
         emit(sourceManager.getOrStub(getAnimeAndEpisodesAndSeasons.awaitAnime(animeId).source))
     }
         .flatMapLatest { source ->
@@ -348,20 +347,43 @@ class AnimeViewModel(
                 val supportedTrackers = loggedInTrackers.filter { (it as? EnhancedTracker)?.accept(source) ?: true }
                 val supportedTrackerIds = supportedTrackers.map { it.id }.toHashSet()
                 val supportedTrackerTracks = animeTracks.filter { it.trackerId in supportedTrackerIds }
-
                 // AM -->
-                val trackItems = loggedInTrackers
-                    .map { service -> TrackItem(animeTracks.find { it.trackerId == service.id }, service) }
+                val ids = loggedInTrackers.map { service ->
+                    service.id to animeTracks.find { it.trackerId == service.id }?.remoteId
+                }
                 // <-- AM
+
                 Triple(
                     supportedTrackerTracks.size,
                     supportedTrackers.isNotEmpty(),
-                    trackItems,
+                    ids,
                 )
             }
         }
         .distinctUntilChanged()
         .onStart { emit(Triple(0, false, emptyList())) }
+
+    // AM -->
+    private val trackers = animeTrackers
+        .flatMapLatest { (size, hasTrackers, ids) ->
+            val alId = ids.find { it.first == Anilist.TRACKER_ID }?.second?.toString()
+            val malId = ids.find { it.first == MyAnimeList.TRACKER_ID }?.second?.toString()
+
+            airingRepository.subscribeToEntry(alId, malId).map { a ->
+                TrackerData(
+                    trackerSize = size,
+                    hasTrackers = hasTrackers,
+                    airingTimes = a.map { it.remoteAiringEp to it.remoteAiringAt.epochSeconds },
+                )
+            }
+        }
+
+    private data class TrackerData(
+        val trackerSize: Int = 0,
+        val hasTrackers: Boolean = false,
+        val airingTimes: List<Pair<Long, Long>> = emptyList(),
+    )
+    // <-- AM
 
     // AM -->
     private val nextAiringEpisode = MutableStateFlow<Pair<Int, Long>?>(null)
@@ -390,7 +412,7 @@ class AnimeViewModel(
     ) {
             animeAndEpisodesAndSeasons,
             (availableScanlators, excludedScanlators),
-            (trackingCount, hasLoggedInTrackers, trackItems),
+            trackerData,
             (selectedIds, downloads, downloadedOnly),
             (dialog, isRefreshingData, isSyncingTrackers),
             (nextAiringEpisode, isLoadingRelatedAnime, relations),
@@ -414,8 +436,8 @@ class AnimeViewModel(
             // <-- AM
             availableScanlators = availableScanlators,
             excludedScanlators = excludedScanlators,
-            trackingCount = trackingCount,
-            hasLoggedInTrackers = hasLoggedInTrackers,
+            trackingCount = trackerData.trackerSize,
+            hasLoggedInTrackers = trackerData.hasTrackers,
             // AM -->
             relatedAnime = relations,
             isLoadingRelatedAnime = isLoadingRelatedAnime,
@@ -426,12 +448,7 @@ class AnimeViewModel(
             hideMissingEpisodes = hideMissingEpisodes,
             downloadedOnly = downloadedOnly,
             // AM -->
-            trackItems = trackItems,
-            nextAiringEpisode = nextAiringEpisode
-                ?: Pair(
-                    animeAndEpisodesAndSeasons.anime.nextEpisodeToAir,
-                    animeAndEpisodesAndSeasons.anime.nextEpisodeAiringAt,
-                ),
+            airingEpisodes = trackerData.airingTimes,
             // <-- AM
         )
     }
@@ -450,10 +467,6 @@ class AnimeViewModel(
         .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State.Loading)
 
     init {
-        // AM -->
-        observeTrackers()
-        // <-- AM
-
         viewModelScope.launch(Dispatchers.Default) {
             downloadManager.statusFlow()
                 .filter { it.anime.id == animeId }
@@ -513,9 +526,6 @@ class AnimeViewModel(
                 updateSeasons = true,
             )
             isRefreshingData.value = false
-            // AY -->
-            successState?.let { updateAiringTime(it.anime, it.trackItems, manualFetch) }
-            // <-- AY
         }
     }
 
@@ -794,20 +804,6 @@ class AnimeViewModel(
             dialog.value = Dialog.ChangeCategory(
                 anime = anime,
                 initialSelection = categories.mapAsCheckboxState { it.id in selection },
-            )
-        }
-    }
-
-    fun showSetFetchIntervalDialog() {
-        val anime = successState?.anime ?: return
-        dialog.value = Dialog.SetFetchInterval(anime)
-    }
-
-    fun setFetchInterval(anime: Anime, interval: Int) {
-        viewModelScope.launch {
-            updateAnime.awaitUpdateFetchInterval(
-                // Custom intervals are negative
-                anime.copy(fetchInterval = -interval),
             )
         }
     }
@@ -1813,39 +1809,6 @@ class AnimeViewModel(
     // Related anime - end
     // <-- AY
 
-    // Track sheet - start
-
-    // AM -->
-    private fun observeTrackers() {
-        viewModelScope.launch {
-            combine(
-                flow { emit(getAnimeAndEpisodesAndSeasons.awaitAnime(animeId)) },
-                trackers,
-            ) { anime, (_, _, trackItems) ->
-                anime to trackItems
-            }
-                .distinctUntilChanged()
-                .collectLatest { (anime, trackItems) ->
-                    updateAiringTime(anime, trackItems, manualFetch = false)
-                }
-        }
-    }
-
-    private suspend fun updateAiringTime(
-        anime: Anime,
-        trackItems: List<TrackItem>,
-        manualFetch: Boolean,
-    ) {
-        withContext(Dispatchers.IO) {
-            val airingEpisodeData = AniChartApi().loadAiringTime(anime, trackItems, manualFetch)
-            setAnimeViewerFlags.awaitSetNextEpisodeAiring(anime.id, airingEpisodeData)
-            nextAiringEpisode.value = airingEpisodeData
-        }
-    }
-    // <-- AM
-
-    // Track sheet - end
-
     sealed interface Dialog {
         data class ChangeCategory(
             val anime: Anime,
@@ -1854,12 +1817,7 @@ class AnimeViewModel(
         data class DeleteEpisodes(val episodes: List<Episode>) : Dialog
         data class DuplicateAnime(val anime: Anime, val duplicates: List<AnimeWithEpisodeCount>) : Dialog
         data class Migrate(val target: Anime, val current: Anime) : Dialog
-        data class SetFetchInterval(val anime: Anime) : Dialog
         data object RemoveFromLibrary : Dialog
-
-        // AY -->
-//        data class ShowQualities(val episode: Episode, val anime: Anime, val source: AnimeSource) : Dialog
-        // <-- AY
 
         // AM (CUSTOM_INFORMATION) -->
         data class EditAnimeInfo(val anime: Anime) : Dialog
@@ -1974,13 +1932,9 @@ class AnimeViewModel(
             val dialog: Dialog? = null,
             val hideMissingEpisodes: Boolean = false,
             val downloadedOnly: Boolean = false,
-            // AY -->
-            val trackItems: List<TrackItem> = emptyList(),
-            val nextAiringEpisode: Pair<Int, Long> = Pair(
-                anime.nextEpisodeToAir,
-                anime.nextEpisodeAiringAt,
-            ),
-            // <-- AY
+            // AM -->
+            val airingEpisodes: List<Pair<Long, Long>> = emptyList(),
+            // <-- AM
         ) : State {
             // AY -->
             val processedSeasons by lazy {
@@ -2064,16 +2018,6 @@ class AnimeViewModel(
             }
 
             // AY -->
-            val trackingAvailable: Boolean
-                get() = trackItems.isNotEmpty()
-
-            val airingEpisodeNumber: Double
-                get() = nextAiringEpisode.first.toDouble()
-
-            val airingTime: Long
-                get() = nextAiringEpisode.second.times(1000L).minus(
-                    Calendar.getInstance().timeInMillis,
-                )
             val showPreviews: Boolean
                 get() = anime.showPreviews()
 

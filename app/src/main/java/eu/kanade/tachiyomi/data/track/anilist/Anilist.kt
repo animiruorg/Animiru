@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.data.track.anilist
 import dev.icerock.moko.resources.StringResource
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.Named
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.domain.track.model.toDbTrack
 import eu.kanade.tachiyomi.R
@@ -13,6 +14,8 @@ import eu.kanade.tachiyomi.data.track.TrackerDependencies
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALOAuth
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import kotlinx.serialization.json.Json
+import mihon.core.metro.DependencyNamedConstants
+import okhttp3.OkHttpClient
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.domain.track.model.Track as DomainTrack
@@ -22,10 +25,17 @@ import tachiyomi.domain.track.model.Track as DomainTrack
 class Anilist(
     dependencies: TrackerDependencies,
     private val json: Json,
-) : BaseTracker(2L, "AniList", dependencies),
+    // AM -->
+    @param:Named(DependencyNamedConstants.ANILIST_CLIENT) private val anilistClient: OkHttpClient,
+    // <-- AM
+) : BaseTracker(TRACKER_ID, "AniList", dependencies),
     DeletableTracker {
 
     companion object {
+        // AM -->
+        const val TRACKER_ID = 2L
+        // <-- AM
+
         const val WATCHING = 1L
         const val COMPLETED = 2L
         const val ON_HOLD = 3L
@@ -44,7 +54,7 @@ class Anilist(
 
     private val interceptor by lazy { AnilistInterceptor(this, getPassword()) }
 
-    private val api by lazy { AnilistApi(id, client, interceptor) }
+    private val api by lazy { AnilistApi(id, anilistClient, interceptor) }
 
     override val supportsReadingDates: Boolean = true
 
