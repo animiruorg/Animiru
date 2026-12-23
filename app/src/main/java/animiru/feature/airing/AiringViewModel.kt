@@ -71,7 +71,7 @@ class AiringViewModel(
 
     private val timeZone = TimeZone.currentSystemDefault()
 
-    private val selectedDate = MutableStateFlow<LocalDate?>(
+    private val selectedDateFlow = MutableStateFlow<LocalDate?>(
         value = Clock.System.now()
             .toLocalDateTime(timeZone)
             .date,
@@ -132,7 +132,7 @@ class AiringViewModel(
         )
 
     val state = combine(
-        selectedDate,
+        selectedDateFlow,
         airingItems,
         selectedYearMonth,
         dialog,
@@ -143,11 +143,16 @@ class AiringViewModel(
             .applyFilters(prefs)
             .toAiringUIModels()
 
+        val events = items.toEvents()
+        if (selectedDate != null && events.isNotEmpty() && (events[selectedDate] ?: 0) == 0) {
+            selectedDateFlow.update { _ -> null }
+        }
+
         State(
             selectedDate = selectedDate,
             selectedYearMonth = selectedYearMonth,
             items = items,
-            events = items.toEvents(),
+            events = events,
             headerIndexes = items.getHeaderIndexes(),
             dialog = dialog,
             hasActiveFilters = hasActiveFilters,
@@ -157,7 +162,7 @@ class AiringViewModel(
             viewModelScope,
             SharingStarted.WhileSubscribed(5.seconds),
             State(
-                selectedDate = selectedDate.value,
+                selectedDate = selectedDateFlow.value,
                 selectedYearMonth = selectedYearMonth.value,
             ),
         )
@@ -253,7 +258,7 @@ class AiringViewModel(
     }
 
     fun selectDate(date: LocalDate) {
-        selectedDate.update { if (it == date) null else date }
+        selectedDateFlow.update { if (it == date) null else date }
     }
 
     fun setTitle(value: AniListTitle) {
