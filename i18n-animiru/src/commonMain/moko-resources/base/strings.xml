@@ -166,7 +166,7 @@
     <string name="airing_filter_show_adult">Show adult series</string>
     <string name="airing_filter_title_pref">Preferred title language</string>
     <string name="airing_item_airing_at">Ep %d airing at %s</string>
-    <string name="airing_item_airing_at_total">Ep %1$d/%2$d airing at %s</string>
+    <string name="airing_item_airing_at_total">Ep %1$d/%2$d airing at %3$s</string>
     <string name="airing_screen_updating">Updating calendar</string>
     <string name="airing_screen_already_running">An update is already running</string>
     <string name="airing_notifier_update_title">Updating airing calendar</string>
