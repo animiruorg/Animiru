@@ -61,6 +61,7 @@ sealed interface TrackResult {
 
     data class Url(
         val url: String,
+        val ffmpegStreamArgs: List<Pair<String, String>>,
         override val name: String,
     ) : TrackResult
 
@@ -152,10 +153,11 @@ class VideoDownloader(
         )
 
         val subtitleTracks =
-            (playlistResult.subtitleTracks + video.subtitleTracks.map { TrackResult.Url(it.url, it.lang) })
-                .map { it.copyTrackUrl() }
-        val audioTracks = (playlistResult.audioTracks + video.audioTracks.map { TrackResult.Url(it.url, it.lang) })
-            .map { it.copyTrackUrl() }
+            playlistResult.subtitleTracks +
+                video.subtitleTracks.map { TrackResult.Url(it.url, it.ffmpegStreamArgs, it.lang) }
+        val audioTracks =
+            playlistResult.audioTracks + video.audioTracks.map { TrackResult.Url(it.url, it.ffmpegStreamArgs, it.lang) }
+
         val videoProgress = progress.register(VIDEO_WEIGHT)
         val subtitleProgress = subtitleTracks.map { progress.register(SUBTITLE_WEIGHT) }
         val audioProgress = audioTracks.map { progress.register(AUDIO_WEIGHT) }
@@ -181,9 +183,25 @@ class VideoDownloader(
                         .also { subtitleProgress[i].report(1f) }
                 }
 
+                val sourceStreamOptions = when (track) {
+                    is TrackResult.Playlist -> ""
+                    is TrackResult.Url -> track.ffmpegStreamArgs.joinToString(" ") { (key, value) ->
+                        "-$key \"$value\""
+                    }
+                }
+
+                val ffmpegInput = buildString {
+                    if (sourceStreamOptions.isNotEmpty()) {
+                        append(sourceStreamOptions)
+                        append(" ")
+                    }
+
+                    append(input)
+                }
+
                 DownloadTrack(
                     name = track.name,
-                    ffmpegInput = input,
+                    ffmpegInput = ffmpegInput,
                 )
             } catch (e: Exception) {
                 if (e is CancellationException || !skipTracks) throw e
@@ -210,9 +228,26 @@ class VideoDownloader(
                     downloaded
                         .also { audioProgress[i].report(1f) }
                 }
+
+                val sourceStreamOptions = when (track) {
+                    is TrackResult.Playlist -> ""
+                    is TrackResult.Url -> track.ffmpegStreamArgs.joinToString(" ") { (key, value) ->
+                        "-$key \"$value\""
+                    }
+                }
+
+                val ffmpegInput = buildString {
+                    if (sourceStreamOptions.isNotEmpty()) {
+                        append(sourceStreamOptions)
+                        append(" ")
+                    }
+
+                    append(input)
+                }
+
                 DownloadTrack(
                     name = track.name,
-                    ffmpegInput = input,
+                    ffmpegInput = ffmpegInput,
                 )
             } catch (e: Exception) {
                 if (e is CancellationException || !skipTracks) throw e
@@ -320,6 +355,7 @@ class VideoDownloader(
                     DownloadType.Dash -> {
                         val track = TrackResult.Url(
                             url = playlistResult.url,
+                            ffmpegStreamArgs = emptyList(),
                             name = name,
                         )
                         dashDownloader.downloadTrack(

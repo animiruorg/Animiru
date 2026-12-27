@@ -100,7 +100,11 @@ class HlsDownloader(
                         }
                         it.lang?.let { s -> append("($s)") }
                     }
-                    TrackResult.Url(url = it.url!!, name = trackName)
+                    TrackResult.Url(
+                        url = it.url!!,
+                        ffmpegStreamArgs = emptyList(),
+                        name = trackName,
+                    )
                 }
 
             PlaylistResult.Url(
