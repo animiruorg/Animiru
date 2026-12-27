@@ -96,7 +96,6 @@ sealed interface PlaylistResult {
 @SingleIn(AppScope::class)
 class VideoDownloader(
     private val context: Context,
-    private val network: NetworkHelper,
     private val hlsDownloader: HlsDownloader,
     private val dashDownloader: DashDownloader,
     private val directDownloader: DirectDownloader,
@@ -148,7 +147,6 @@ class VideoDownloader(
             url = videoUrl,
             headers = videoHeaders,
             client = client,
-            destDir = downloadDir,
             name = "vid",
         )
 
@@ -314,7 +312,6 @@ class VideoDownloader(
         url: String,
         headers: Headers,
         client: OkHttpClient,
-        destDir: UniFile,
         name: String,
     ): PlaylistResult {
         val type = getType(client, url, headers)
@@ -517,7 +514,7 @@ class VideoDownloader(
         if (url.endsWith(".mpd")) return DownloadType.Dash
         if (url.endsWith(".vtt") || url.endsWith(".ass")) return DownloadType.Direct
 
-        val file = UniFile.fromUri(context, url.toUri())?.openInputStream()?.use { input ->
+        UniFile.fromUri(context, url.toUri())?.openInputStream()?.use { input ->
             val bytes = ByteArray(1024)
             val n = input.read(bytes, 0, bytes.size)
             val text = String(bytes, 0, n, Charsets.UTF_8).trim()
@@ -637,7 +634,6 @@ class VideoDownloader(
             audioTracks = audioTracks,
             chapterInput = chapterInput,
             chapterMetadata = chapterMetadata,
-            ffmpegStreamArgs = video.ffmpegStreamArgs,
             ffmpegVideoArgs = video.ffmpegVideoArgs,
             ffmpegFilename = ffmpegFilename,
         )
@@ -688,7 +684,6 @@ class VideoDownloader(
         audioTracks: List<DownloadTrack>,
         chapterInput: String,
         chapterMetadata: String,
-        ffmpegStreamArgs: List<Pair<String, String>>,
         ffmpegVideoArgs: List<Pair<String, String>>,
         ffmpegFilename: String,
     ): Array<String> {
