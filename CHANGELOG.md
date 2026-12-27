@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Added
+- Added MPVStreamable interface for extensions ([@Secozzi](https://github.com/Secozzi)) ([#282](https://github.com/animiruorg/Animiru/pull/282))
 - Added option to not show video over display corners ([@Secozzi](https://github.com/Secozzi)) ([#291](https://github.com/animiruorg/Animiru/pull/291))
 - Added airing calendar in favour of predicted next release ([@Secozzi](https://github.com/Secozzi)) ([#293](https://github.com/animiruorg/Animiru/pull/293))
 
