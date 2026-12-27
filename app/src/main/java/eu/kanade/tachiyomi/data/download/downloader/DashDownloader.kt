@@ -221,6 +221,7 @@ class DashDownloader(
                 } else {
                     return TrackResult.Url(
                         url = baseUrl,
+                        ffmpegStreamArgs = emptyList(),
                         name = set.lang ?: set.id.toString(),
                     )
                 }

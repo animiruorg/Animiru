@@ -15,6 +15,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Added MPVStreamable interface for extensions ([@Secozzi](https://github.com/Secozzi)) ([#282](https://github.com/animiruorg/Animiru/pull/282))
 - Added option to not show video over display corners ([@Secozzi](https://github.com/Secozzi)) ([#291](https://github.com/animiruorg/Animiru/pull/291))
 - Added airing calendar in favour of predicted next release ([@Secozzi](https://github.com/Secozzi)) ([#293](https://github.com/animiruorg/Animiru/pull/293))
+- Added per-track ffmpegStreamArgs for videos ([@Secozzi](https://github.com/Secozzi)) ([#295](https://github.com/animiruorg/Animiru/pull/295))
 
 ### Removed
 - Remove mullvad dns over https option ([@Secozzi](https://github.com/Secozzi)) ([#290](https://github.com/animiruorg/Animiru/pull/290))
