@@ -151,10 +151,17 @@ class VideoDownloader(
         )
 
         val subtitleTracks =
-            playlistResult.subtitleTracks +
-                video.subtitleTracks.map { TrackResult.Url(it.url, it.ffmpegStreamArgs, it.lang) }
+            (
+                playlistResult.subtitleTracks +
+                    video.subtitleTracks.map { TrackResult.Url(it.url, it.ffmpegStreamArgs, it.lang) }
+                )
+                .map { it.copyTrackUrl() }
         val audioTracks =
-            playlistResult.audioTracks + video.audioTracks.map { TrackResult.Url(it.url, it.ffmpegStreamArgs, it.lang) }
+            (
+                playlistResult.audioTracks +
+                    video.audioTracks.map { TrackResult.Url(it.url, it.ffmpegStreamArgs, it.lang) }
+                )
+                .map { it.copyTrackUrl() }
 
         val videoProgress = progress.register(VIDEO_WEIGHT)
         val subtitleProgress = subtitleTracks.map { progress.register(SUBTITLE_WEIGHT) }

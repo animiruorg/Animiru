@@ -22,6 +22,11 @@ data class Track(
         lang = lang,
         ffmpegStreamArgs = emptyList(),
     )
+
+    fun copy(
+        url: String = this.url,
+        lang: String = this.lang,
+    ) = Track(url, lang, emptyList())
 }
 
 @Serializable
