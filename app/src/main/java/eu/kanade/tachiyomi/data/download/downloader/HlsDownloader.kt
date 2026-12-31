@@ -102,7 +102,7 @@ class HlsDownloader(
                     }
                     TrackResult.Url(
                         url = it.url!!,
-                        ffmpegStreamArgs = emptyList(),
+                        ffmpegStreamArgs = if (type == "AUDIO") listOf("isync" to "0") else emptyList(),
                         name = trackName,
                     )
                 }
