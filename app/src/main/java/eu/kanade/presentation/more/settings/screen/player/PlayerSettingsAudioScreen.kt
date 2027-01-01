@@ -7,12 +7,14 @@ import androidx.compose.ui.platform.LocalContext
 import animiru.domain.player.model.AudioChannels
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
+import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
 import java.util.Locale
 import java.util.MissingResourceException
 
+@Serializable
 object PlayerSettingsAudioScreen : SearchableSettings {
 
     @ReadOnlyComposable
