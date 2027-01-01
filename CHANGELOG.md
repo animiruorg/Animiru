@@ -25,6 +25,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Fix gesture settings not being respected ([@Secozzi](https://github.com/Secozzi)) ([#289](https://github.com/animiruorg/Animiru/pull/289))
 - Fix "Show seekbar when seeking" setting and always show delta on horizontal swipe ([@Secozzi](https://github.com/Secozzi)) ([#289](https://github.com/animiruorg/Animiru/pull/289))
 - Fix display over cutout not working ([@Secozzi](https://github.com/Secozzi)) ([#291](https://github.com/animiruorg/Animiru/pull/291))
+- Use master playlist when downloading hls playlists ([@Secozzi](https://github.com/Secozzi)) ([#299](https://github.com/animiruorg/Animiru/pull/299))
 
 ### Other
 - Merge from mihon ([@Secozzi](https://github.com/Secozzi)) ([#287](https://github.com/animiruorg/Animiru/pull/287))
