@@ -104,11 +104,62 @@ class HlsDownloader(
                         url = it.url!!,
                         ffmpegStreamArgs = emptyList(),
                         name = trackName,
+                        isMaster = type == "AUDIO",
                     )
                 }
 
-            PlaylistResult.Url(
-                url = variant.url,
+            var audioIndex = 0
+            var isUsedVariant = false
+            var isUnusedVariant = false
+            val masterContent = buildString {
+                playlistContent.lineSequence().forEach { line ->
+                    when {
+                        line.isBlank() -> {
+                            appendLine(line)
+                        }
+                        isUsedVariant -> {
+                            isUsedVariant = false
+                            appendLine("vid-index")
+                        }
+                        isUnusedVariant -> {
+                            isUnusedVariant = false
+                        }
+                        line.startsWith("#EXT-X-STREAM-INF") -> {
+                            val a = parseAttrs(line.substringAfter(':'))
+                            val bandwidth = a["BANDWIDTH"]?.toLongOrNull()
+                            val resolution = a["RESOLUTION"]?.substringAfter('x')?.toLongOrNull()
+
+                            if (bandwidth == variant.bandwidth && resolution == variant.resolution) {
+                                isUsedVariant = true
+                                appendLine(line)
+                            } else {
+                                isUnusedVariant = false
+                            }
+                        }
+                        line.startsWith("#EXT-X-MEDIA:") -> {
+                            val a = parseAttrs(line.substringAfter(':'))
+                            when (a["TYPE"].orEmpty().uppercase()) {
+                                "AUDIO" -> {
+                                    if (a["GROUP-ID"] != variant.audioGroup) return@forEach
+
+                                    val rewritten = uriRegex.replace(line) {
+                                        """URI="aud$audioIndex-index""""
+                                    }
+                                    appendLine(rewritten)
+                                    audioIndex++
+                                }
+                            }
+                        }
+                        line.startsWith("#") -> {
+                            appendLine(line)
+                        }
+                    }
+                }
+            }
+
+            PlaylistResult.Master(
+                masterContent = masterContent,
+                variantUrl = variant.url,
                 subtitleTracks = tracks("SUBTITLES", variant.subtitleGroup),
                 audioTracks = tracks("AUDIO", variant.audioGroup),
             )
@@ -122,6 +173,32 @@ class HlsDownloader(
                 audioTracks = emptyList(),
             )
         }
+    }
+
+    suspend fun downloadMaster(
+        masterContents: String,
+        variantUrl: String,
+        headers: Headers,
+        client: OkHttpClient,
+        progress: ItemProgress,
+        throttler: Throttler?,
+        threadCount: Int,
+        destDir: UniFile,
+        name: String,
+    ): String {
+        val (playlist, fragments) = getSegments(variantUrl, headers, client, name)
+        return download(
+            headers = headers,
+            client = client,
+            playlist = playlist,
+            fragments = fragments,
+            progress = progress,
+            throttler = throttler,
+            threadCount = threadCount,
+            destDir = destDir,
+            name = name,
+            masterContents = masterContents,
+        )
     }
 
     suspend fun download(
@@ -148,6 +225,7 @@ class HlsDownloader(
         threadCount: Int,
         destDir: UniFile,
         name: String,
+        masterContents: String? = null,
     ): String {
         return downloader.downloadPlaylist(
             headers = headers,
@@ -161,6 +239,7 @@ class HlsDownloader(
             name = name,
             ffmpegName = "index",
             ffmpegType = "hls",
+            masterPlaylist = masterContents,
         )
     }
 

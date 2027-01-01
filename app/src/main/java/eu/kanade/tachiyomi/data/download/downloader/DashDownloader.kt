@@ -223,6 +223,7 @@ class DashDownloader(
                         url = baseUrl,
                         ffmpegStreamArgs = emptyList(),
                         name = set.lang ?: set.id.toString(),
+                        isMaster = false,
                     )
                 }
             }
@@ -235,6 +236,7 @@ class DashDownloader(
             content = inputList.toString(),
             fragments = segmentUrls,
             name = set.lang ?: set.id.toString(),
+            isMaster = false,
         )
     }
 

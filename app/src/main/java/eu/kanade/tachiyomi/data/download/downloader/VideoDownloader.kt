@@ -15,7 +15,6 @@ import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.animesource.model.TimeStamp
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.data.download.model.Download
-import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.get
 import eu.kanade.tachiyomi.network.head
 import eu.kanade.tachiyomi.ui.player.controls.components.IndexedSegment
@@ -54,15 +53,18 @@ enum class DownloadType {
 data class DownloadTrack(
     val name: String,
     val ffmpegInput: String,
+    val isMaster: Boolean,
 )
 
 sealed interface TrackResult {
     val name: String
+    val isMaster: Boolean
 
     data class Url(
         val url: String,
         val ffmpegStreamArgs: List<Pair<String, String>>,
         override val name: String,
+        override val isMaster: Boolean,
     ) : TrackResult
 
     data class Playlist(
@@ -70,6 +72,7 @@ sealed interface TrackResult {
         val content: String,
         val fragments: List<DownloadFragment>,
         override val name: String,
+        override val isMaster: Boolean,
     ) : TrackResult
 }
 
@@ -87,6 +90,13 @@ sealed interface PlaylistResult {
         val type: DownloadType,
         val content: String,
         val fragments: List<DownloadFragment>,
+        override val subtitleTracks: List<TrackResult>,
+        override val audioTracks: List<TrackResult>,
+    ) : PlaylistResult
+
+    data class Master(
+        val masterContent: String,
+        val variantUrl: String,
         override val subtitleTracks: List<TrackResult>,
         override val audioTracks: List<TrackResult>,
     ) : PlaylistResult
@@ -153,13 +163,13 @@ class VideoDownloader(
         val subtitleTracks =
             (
                 playlistResult.subtitleTracks +
-                    video.subtitleTracks.map { TrackResult.Url(it.url, it.ffmpegStreamArgs, it.lang) }
+                    video.subtitleTracks.map { TrackResult.Url(it.url, it.ffmpegStreamArgs, it.lang, false) }
                 )
                 .map { it.copyTrackUrl() }
         val audioTracks =
             (
                 playlistResult.audioTracks +
-                    video.audioTracks.map { TrackResult.Url(it.url, it.ffmpegStreamArgs, it.lang) }
+                    video.audioTracks.map { TrackResult.Url(it.url, it.ffmpegStreamArgs, it.lang, false) }
                 )
                 .map { it.copyTrackUrl() }
 
@@ -207,6 +217,7 @@ class VideoDownloader(
                 DownloadTrack(
                     name = track.name,
                     ffmpegInput = ffmpegInput,
+                    isMaster = track.isMaster,
                 )
             } catch (e: Exception) {
                 if (e is CancellationException || !skipTracks) throw e
@@ -253,6 +264,7 @@ class VideoDownloader(
                 DownloadTrack(
                     name = track.name,
                     ffmpegInput = ffmpegInput,
+                    isMaster = track.isMaster,
                 )
             } catch (e: Exception) {
                 if (e is CancellationException || !skipTracks) throw e
@@ -346,21 +358,12 @@ class VideoDownloader(
                 val type = getType(client, playlistResult.url, headers)
 
                 when (type) {
-                    DownloadType.Hls -> hlsDownloader.download(
-                        url = playlistResult.url,
-                        headers = headers,
-                        client = client,
-                        progress = progress,
-                        throttler = throttler,
-                        threadCount = threadCount,
-                        destDir = destDir,
-                        name = name,
-                    )
                     DownloadType.Dash -> {
                         val track = TrackResult.Url(
                             url = playlistResult.url,
                             ffmpegStreamArgs = emptyList(),
                             name = name,
+                            isMaster = false,
                         )
                         dashDownloader.downloadTrack(
                             headers = headers,
@@ -384,6 +387,7 @@ class VideoDownloader(
                         name = name,
                         forceSingle = forceSingle,
                     )
+                    DownloadType.Hls -> throw IllegalStateException("Url not supported for hls downloads")
                 }
             }
             is PlaylistResult.Content -> {
@@ -405,6 +409,7 @@ class VideoDownloader(
                             content = playlistResult.content,
                             fragments = playlistResult.fragments,
                             name = name,
+                            isMaster = false,
                         )
                         dashDownloader.downloadTrack(
                             headers = headers,
@@ -419,6 +424,19 @@ class VideoDownloader(
                     }
                     DownloadType.Direct -> throw IllegalStateException("Content not supported for direct download")
                 }
+            }
+            is PlaylistResult.Master -> {
+                hlsDownloader.downloadMaster(
+                    masterContents = playlistResult.masterContent,
+                    variantUrl = playlistResult.variantUrl,
+                    headers = headers,
+                    client = client,
+                    progress = progress,
+                    throttler = throttler,
+                    threadCount = threadCount,
+                    destDir = destDir,
+                    name = name,
+                )
             }
         }
     }
@@ -628,7 +646,7 @@ class VideoDownloader(
         val chapterMetadata = if (hasTimeStamps) {
             listOf(
                 "-map_metadata 0",
-                "-map_chapters ${audioTracks.size + subtitleTracks.size + 1}",
+                "-map_chapters ${audioTracks.filterNot { it.isMaster }.size + subtitleTracks.size + 1}",
             ).joinToString(" ")
         } else {
             ""
@@ -698,8 +716,9 @@ class VideoDownloader(
         val subtitleMaps = formatMaps(subtitleTracks, "s")
         val subtitleMetadata = formatMetadata(subtitleTracks, "s")
 
-        val audioInputs = audioTracks.joinToString(" ") { it.ffmpegInput }
-        val audioMaps = formatMaps(audioTracks, "a", subtitleTracks.size)
+        val externalAudio = audioTracks.filterNot { it.isMaster }
+        val audioInputs = externalAudio.joinToString(" ") { it.ffmpegInput }
+        val audioMaps = formatMaps(externalAudio, "a", subtitleTracks.size)
         val audioMetadata = formatMetadata(audioTracks, "a")
 
         val sourceVideoOptions = ffmpegVideoArgs.joinToString(" ") { (key, value) ->
@@ -709,7 +728,7 @@ class VideoDownloader(
         val command = listOf(
             "-hide_banner",
             videoInput, subtitleInputs, audioInputs, chapterInput,
-            "-map 0:v", audioMaps, "-map 0:a?", subtitleMaps, "-map 0:s? -map 0:t?",
+            "-map 0:v", "-map 0:a?", audioMaps, "-map 0:s?", subtitleMaps, "-map 0:t?",
             "-f matroska -c:a copy -c:v copy -c:s copy",
             subtitleMetadata, audioMetadata, chapterMetadata, sourceVideoOptions,
             "\"$ffmpegFilename\" -y",

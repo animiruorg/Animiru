@@ -145,6 +145,7 @@ class HttpDownloader {
         name: String,
         ffmpegName: String,
         ffmpegType: String,
+        masterPlaylist: String? = null,
     ): String {
         val downloaded = destDir.listFiles().orEmpty().mapNotNull { it.name }.toHashSet()
         val fragmentQueue = ConcurrentLinkedQueue(fragments.filter { it.name !in downloaded })
@@ -200,6 +201,16 @@ class HttpDownloader {
         index.openOutputStream().use { output ->
             output.write(playlist.toByteArray())
         }
+        var outputFilePath = index.filePath!!
+
+        if (masterPlaylist != null) {
+            destDir.findFile("master-$ffmpegName")?.delete()
+            val master = destDir.createFile("master-$ffmpegName")!!
+            master.openOutputStream().use { output ->
+                output.write(masterPlaylist.toByteArray())
+            }
+            outputFilePath = master.filePath!!
+        }
 
         progress.report(1f)
 
@@ -209,7 +220,7 @@ class HttpDownloader {
             "-f",
             ffmpegType,
             "-i",
-            "\"${index.filePath!!}\"",
+            "\"$outputFilePath\"",
         )
             .filter(String::isNotEmpty)
             .joinToString(" ")
