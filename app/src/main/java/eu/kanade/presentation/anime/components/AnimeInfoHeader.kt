@@ -699,38 +699,43 @@ private fun ColumnScope.AnimeContentInfo(
         modifier = Modifier.secondaryItemAlpha(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = when (status) {
-                SAnime.ONGOING.toLong() -> MaterialSymbols.Rounded.Schedule
-                SAnime.COMPLETED.toLong() -> MaterialSymbols.Rounded.DoneAll
-                SAnime.LICENSED.toLong() -> MaterialSymbols.Rounded.AttachMoney
-                SAnime.PUBLISHING_FINISHED.toLong() -> MaterialSymbols.Rounded.Check
-                SAnime.CANCELLED.toLong() -> MaterialSymbols.Rounded.Close
-                SAnime.ON_HIATUS.toLong() -> MaterialSymbols.RoundedFilled.Pause
-                SAnime.UPCOMING.toLong() -> MaterialSymbols.Rounded.CalendarClock
-                else -> MaterialSymbols.Rounded.Block
-            },
-            contentDescription = null,
-            modifier = Modifier
-                .padding(end = 4.dp)
-                .size(16.dp),
-        )
-        ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
-            Text(
-                text = when (status) {
-                    SAnime.ONGOING.toLong() -> stringResource(MR.strings.ongoing)
-                    SAnime.COMPLETED.toLong() -> stringResource(MR.strings.completed)
-                    SAnime.LICENSED.toLong() -> stringResource(MR.strings.licensed)
-                    SAnime.PUBLISHING_FINISHED.toLong() -> stringResource(MR.strings.publishing_finished)
-                    SAnime.CANCELLED.toLong() -> stringResource(MR.strings.cancelled)
-                    SAnime.ON_HIATUS.toLong() -> stringResource(MR.strings.on_hiatus)
-                    SAnime.UPCOMING.toLong() -> stringResource(AYMR.strings.upcoming)
-                    else -> stringResource(MR.strings.unknown)
+        val showStatus = status != SAnime.UNKNOWN.toLong()
+        if (showStatus) {
+            Icon(
+                imageVector = when (status) {
+                    SAnime.ONGOING.toLong() -> MaterialSymbols.Rounded.Schedule
+                    SAnime.COMPLETED.toLong() -> MaterialSymbols.Rounded.DoneAll
+                    SAnime.LICENSED.toLong() -> MaterialSymbols.Rounded.AttachMoney
+                    SAnime.PUBLISHING_FINISHED.toLong() -> MaterialSymbols.Rounded.Check
+                    SAnime.CANCELLED.toLong() -> MaterialSymbols.Rounded.Close
+                    SAnime.ON_HIATUS.toLong() -> MaterialSymbols.RoundedFilled.Pause
+                    SAnime.UPCOMING.toLong() -> MaterialSymbols.Rounded.CalendarClock
+                    else -> MaterialSymbols.Rounded.Block
                 },
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 1,
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(end = 4.dp)
+                    .size(16.dp),
             )
-            DotSeparatorText()
+        }
+        ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+            if (showStatus) {
+                Text(
+                    text = when (status) {
+                        SAnime.ONGOING.toLong() -> stringResource(MR.strings.ongoing)
+                        SAnime.COMPLETED.toLong() -> stringResource(MR.strings.completed)
+                        SAnime.LICENSED.toLong() -> stringResource(MR.strings.licensed)
+                        SAnime.PUBLISHING_FINISHED.toLong() -> stringResource(MR.strings.publishing_finished)
+                        SAnime.CANCELLED.toLong() -> stringResource(MR.strings.cancelled)
+                        SAnime.ON_HIATUS.toLong() -> stringResource(MR.strings.on_hiatus)
+                        SAnime.UPCOMING.toLong() -> stringResource(AYMR.strings.upcoming)
+                        else -> stringResource(MR.strings.unknown)
+                    },
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                )
+                DotSeparatorText()
+            }
             if (isStubSource) {
                 Icon(
                     imageVector = MaterialSymbols.RoundedFilled.Warning,
