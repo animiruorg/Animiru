@@ -21,6 +21,7 @@ import animiru.domain.player.model.SingleActionGesture
 import animiru.domain.player.service.GesturePreferences
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
+import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.animiru.AMMR
@@ -28,6 +29,7 @@ import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.WheelTextPicker
 import tachiyomi.presentation.core.i18n.stringResource
 
+@Serializable
 object PlayerSettingsGesturesScreen : SearchableSettings {
 
     @ReadOnlyComposable
